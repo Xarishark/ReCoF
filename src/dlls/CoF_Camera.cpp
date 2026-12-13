@@ -53,6 +53,24 @@ enum camera_e
 };
 
 
+// ReCoF (B570): whether the Camera of Death sees a monster. FVisible looks at its eyes (EyePosition: the model's eye
+// position, set by MonsterInit), and a monster_spitter's eyes are 55 units above its origin: on the train windows
+// of c_trainride and c_trainride2 that is inside the trim above the window, so no photo ever froze one. Its middle
+// counts too, with FVisible's refusals: a target that cannot be seen (FL_NOTARGET) and water between the two
+static BOOL RcCameraSees( CBasePlayer *pPlayer, CBaseEntity *pEntity )
+{
+	if ( pPlayer->FVisible( pEntity ) )
+		return TRUE;
+
+	if ( FBitSet( pEntity->pev->flags, FL_NOTARGET ) )
+		return FALSE;
+
+	if ( ( pPlayer->pev->waterlevel != 3 && pEntity->pev->waterlevel == 3 ) || ( pPlayer->pev->waterlevel == 3 && pEntity->pev->waterlevel == 0 ) )
+		return FALSE;
+
+	return pPlayer->FVisible( pEntity->Center() );
+}
+
 void CCamera::SendInitMessage( CBasePlayer *player )
 {
 	if ( player && !m_bCheckedIfShouldBeDeleted && ( pev->spawnflags & 1 ) )
@@ -204,7 +222,7 @@ void CCamera::PrimaryAttack( void )
 
 		while ( ( pEntity = UTIL_FindEntityInSphere( pEntity, m_pPlayer->GetGunPosition(), 1024 ) ) != NULL )
 		{
-			if ( !pEntity->IsPlayer() && m_pPlayer->FInViewCone( pEntity ) && m_pPlayer->FVisible( pEntity ) )
+			if ( !pEntity->IsPlayer() && m_pPlayer->FInViewCone( pEntity ) && RcCameraSees( m_pPlayer, pEntity ) )	// ReCoF (B570)
 			{
 				CBaseMonster *pMonster = pEntity->MyMonsterPointer();
 

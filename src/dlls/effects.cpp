@@ -5875,6 +5875,13 @@ void CCofBlur::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useT
 
 	CBasePlayer *pPlayer = GetClassPtr( (CBasePlayer *)pActivator->pev );
 
+	// ReCoF (B569): a morphine trip turns the same blur on (CBasePlayer::MorphineTrip, only while it is off) and its
+	// end turns it off. A cof_blur used during a trip flipped the trip's blur off, and the end of the trip left it off
+	// where the map had just turned it on, so every later cof_blur of the game turned it the wrong way (on where the
+	// map wants it off, off where the map wants it on). The trip ends first, as a camera ends it (CTriggerCamera::Use)
+	if ( pPlayer->m_bIsTripping )
+		pPlayer->StopMorphineTrip();
+
 	if ( pPlayer->m_iBlurActive == 0 )
 	{
 		pPlayer->m_iBlurActive = 1;

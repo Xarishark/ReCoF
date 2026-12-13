@@ -22,6 +22,18 @@ extern cvar_t *cl_waterspeed_x, *cl_waterspeed_y;	// input.cpp
 int iUnknown1054506C_guess;	// V_CalcNormalRefdef stores pparams->waterlevel here, 3 is under water
 CCgWater_guess g_CgWater_guess;
 
+// ReCoF (B568): one of the water's screen textures, as CTextureManager_guess::CreateTexture_guess made it, under a
+// number the caller gives
+static void RcWaterScreenTexture( GLuint texture, int width, int height )
+{
+	glBindTexture( GL_TEXTURE_2D, texture );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+	glCopyTexImage2D( GL_TEXTURE_2D, 0, GL_RGB, 0, 0, width, height, 0 );
+}
+
 CCgWater_guess::CCgWater_guess()
 {
 	m_bEnabled_guess = false;
@@ -108,21 +120,29 @@ void CCgWater_guess::Init_guess( void )
 	while ( flTexHeight < ScreenHeight )
 		flTexHeight *= 2;
 
+	// ReCoF (B568): the four textures take numbers from the client's own range (current_ext_texture_id, from 1 << 25),
+	// which the engine never reaches. Retail took them from the texture manager, which starts again at 2000 on every
+	// level, and the engine numbers its own textures up from 1, so after some maps it loaded a map texture under one
+	// of them. Retail made them again on every load, at the screen size; kept for the session (B182), the scene
+	// texture could hold the engine's texture, the screen copies into it failed, and the water pass drew that
+	// texture over the whole view on every map with water. Made again under the same numbers when the size changes
 	if ( !m_iSceneTexture_guess || !glIsTexture( m_iSceneTexture_guess ) || flTexWidth != m_flTexWidth_guess || flTexHeight != m_flTexHeight_guess )
 	{
-		if ( m_iSceneTexture_guess && glIsTexture( m_iSceneTexture_guess ) )
+		if ( !m_iSceneTexture_guess )
 		{
-			GLuint textures[4] = { m_iSceneTexture_guess, m_iMaskTexture_guess, m_iOffsetTexture_guess, m_iDistortTexture_guess };
-			glDeleteTextures( 4, textures );
+			m_iSceneTexture_guess = current_ext_texture_id++;
+			m_iMaskTexture_guess = current_ext_texture_id++;
+			m_iOffsetTexture_guess = current_ext_texture_id++;
+			m_iDistortTexture_guess = current_ext_texture_id++;
 		}
 
 		m_flTexWidth_guess = flTexWidth;
 		m_flTexHeight_guess = flTexHeight;
 
-		g_TextureManager_guess.CreateTexture_guess( m_flTexWidth_guess, m_flTexHeight_guess, &m_iSceneTexture_guess, GL_TEXTURE_2D, GL_RGB );
-		g_TextureManager_guess.CreateTexture_guess( m_flTexWidth_guess, m_flTexHeight_guess, &m_iMaskTexture_guess, GL_TEXTURE_2D, GL_RGB );
-		g_TextureManager_guess.CreateTexture_guess( 256, 256, &m_iOffsetTexture_guess, GL_TEXTURE_2D, GL_RGB );
-		g_TextureManager_guess.CreateTexture_guess( m_flTexWidth_guess, m_flTexHeight_guess, &m_iDistortTexture_guess, GL_TEXTURE_2D, GL_RGB );
+		RcWaterScreenTexture( m_iSceneTexture_guess, (int)m_flTexWidth_guess, (int)m_flTexHeight_guess );
+		RcWaterScreenTexture( m_iMaskTexture_guess, (int)m_flTexWidth_guess, (int)m_flTexHeight_guess );
+		RcWaterScreenTexture( m_iOffsetTexture_guess, 256, 256 );
+		RcWaterScreenTexture( m_iDistortTexture_guess, (int)m_flTexWidth_guess, (int)m_flTexHeight_guess );
 	}
 
 	unsigned char offsets[256][256][2];

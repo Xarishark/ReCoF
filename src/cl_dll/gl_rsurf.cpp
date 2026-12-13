@@ -409,17 +409,21 @@ static int texmatrixsel = -1;	// unit selected with the matrix mode on GL_TEXTUR
 //
 // Retail drew every world polygon with its own glDrawArrays(GL_POLYGON), about 9000 calls a frame on a
 // lamp heavy map. Between RcBatchBegin and RcBatchEnd, DrawPolyFromArray queues the polygon as a fan of
-// triangles in an index list instead, and the list goes to the driver in one glDrawElements when the GL
-// state is about to change (the helpers below flush first) or the scope ends. The polygons are drawn in
-// the same order with the same state, so the picture is the same; a convex polygon and its fan cover
-// the same pixels. rc_worldbatch 0 draws one call per polygon again
+// triangles instead, and the queue goes to the driver in one call when the GL state is about to change
+// (the helpers below flush first) or the scope ends. The polygons are drawn in the same order with the
+// same state, so the picture is the same; a convex polygon and its fan cover the same pixels.
+// rc_worldbatch 0 draws one call per polygon again.
+// ReCoF (B572): the queue is a list of fans for glMultiDrawArrays, drawn from the vertices the world's
+// buffer already holds, no longer an index list in the client's memory for glDrawElements: Intel's
+// igxelpicd32 driver crashed now and then copying that list at the draw
 //===============
 extern cvar_t *rc_worldbatch;	// gl_renderer.cpp
 
-#define RC_BATCH_MAX	( 3 * 16384 )
+#define RC_BATCH_MAX	24576	// polygons; the two lists take the bytes the index list took
 
-static GLuint	s_RcBatch[RC_BATCH_MAX];
-static int		s_iRcBatchCount;
+static GLint	s_RcBatchFirst[RC_BATCH_MAX];
+static GLsizei	s_RcBatchVerts[RC_BATCH_MAX];
+static int		s_iRcBatchCount;	// polygons in the queue
 static int		s_iRcBatching;
 
 // the light matrix last loaded on unit 0 inside a scope, so equal matrices of the next polygons are not
@@ -432,7 +436,7 @@ void RcBatchFlush()
 	if (!s_iRcBatchCount)
 		return;
 
-	gl.glDrawElements(GL_TRIANGLES, s_iRcBatchCount, GL_UNSIGNED_INT, s_RcBatch);
+	gl.glMultiDrawArrays(GL_TRIANGLE_FAN, s_RcBatchFirst, s_RcBatchVerts, s_iRcBatchCount);	// ReCoF (B572)
 	s_iRcBatchCount = 0;
 	RcProf_Count( RCC_WORLDDRAWS );
 }
@@ -442,7 +446,7 @@ void RcBatchFlush()
 void RcBatchBegin()
 {
 	RC_BATCH_FLUSH();
-	s_iRcBatching = (rc_worldbatch && rc_worldbatch->value && gl.glDrawElements) ? 1 : 0;
+	s_iRcBatching = (rc_worldbatch && rc_worldbatch->value && gl.glMultiDrawArrays) ? 1 : 0;	// ReCoF (B572)
 	s_iRcTexMatrixValid = 0;
 }
 
@@ -831,22 +835,15 @@ void DrawPolyFromArray (glpoly_t *p)
 	int facedataindex = (p->flags >> 16) & 0xFFFF;
 	BrushFace* ext = &faces_extradata[facedataindex];
 
-	// ReCoF (B195): inside a batch scope the polygon joins the queue as a fan of triangles
-	int n = (p->numverts - 2) * 3;
-	if (s_iRcBatching && n > 0 && n <= RC_BATCH_MAX)
+	// ReCoF (B195, B572): inside a batch scope the polygon joins the queue as a fan
+	if (s_iRcBatching && p->numverts > 2)
 	{
-		if (s_iRcBatchCount + n > RC_BATCH_MAX)
+		if (s_iRcBatchCount == RC_BATCH_MAX)
 			RcBatchFlush();
 
-		GLuint first = ext->start_vertex;
-		GLuint *idx = &s_RcBatch[s_iRcBatchCount];
-		for (int k = 1; k < p->numverts - 1; k++)
-		{
-			*idx++ = first;
-			*idx++ = first + k;
-			*idx++ = first + k + 1;
-		}
-		s_iRcBatchCount += n;
+		s_RcBatchFirst[s_iRcBatchCount] = (GLint)ext->start_vertex;
+		s_RcBatchVerts[s_iRcBatchCount] = p->numverts;
+		s_iRcBatchCount++;
 		return;
 	}
 

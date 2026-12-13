@@ -194,6 +194,11 @@ void GLManager::VidInit()
 		Load_ARB_VBO();
 		Load_Rectangle_Textures();
 
+		// ReCoF (B572): OpenGL 1.4, so only through the driver; without it the world batch stays off
+		glMultiDrawArrays = (decltype( glMultiDrawArrays ))gl.wglGetProcAddress( "glMultiDrawArrays" );
+		if ( !glMultiDrawArrays )
+			glMultiDrawArrays = (decltype( glMultiDrawArrays ))gl.wglGetProcAddress( "glMultiDrawArraysEXT" );
+
 		gl.glGetIntegerv(GL_ALPHA_BITS, &alphabits);
 		gl.glGetIntegerv(GL_ALPHA_BITS, &stencilbits);
 		gl.glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture_size);

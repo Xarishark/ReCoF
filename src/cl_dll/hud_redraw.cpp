@@ -391,7 +391,10 @@ int CHud :: Redraw( float flTime, int intermission )
 			gEngfuncs.Cvar_SetValue( "host_framerate", 0 );
 	}
 
-	if ( IsViewEntityActive_guess() && CVAR_GET_FLOAT( "host_framerate" ) == iSkipSceneFramerate_guess )
+	// ReCoF (B571): the fast forward of a scene the map keeps from the skip (hl.dll rc_cheats.cpp, host_framerate 0.1,
+	// which Enter starts) shows the skip's black screen too
+	float flRcSkipRate = CVAR_GET_FLOAT( "host_framerate" );
+	if ( IsViewEntityActive_guess() && ( flRcSkipRate == iSkipSceneFramerate_guess || flRcSkipRate == 0.1f ) )
 	{
 		if ( gViewPort->m_pCutsceneSkip_guess && !gViewPort->m_pCutsceneSkip_guess->isVisible() )
 			gViewPort->m_pCutsceneSkip_guess->setVisible( true );

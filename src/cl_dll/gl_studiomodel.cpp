@@ -1555,19 +1555,36 @@ static float			s_flRcColor[4];
 
 static RcStripVert_t	s_RcMesh[RC_MESH_VERTS];
 static int				s_iRcMeshCount;
+static GLuint			s_iRcMeshBuffer;		// ReCoF (B572)
 
 static void RcMeshFlush( void )
 {
 	if ( !s_iRcMeshCount )
 		return;
 
+	// ReCoF (B572): the triangles go to the driver in a buffer object filled again for each draw, not as
+	// arrays in the client's memory: Intel's igxelpicd32 driver crashed now and then copying such arrays at
+	// the draw. Without buffer objects the arrays stay in memory as before. The pointers are set at the
+	// first draw of the mesh, with the buffer bound, and keep pointing into it for the next draws
+	if ( gl.ARB_VBO_supported && !s_iRcMeshBuffer )
+		gl.glGenBuffersARB( 1, &s_iRcMeshBuffer );
+
+	const bool bBuffer = gl.ARB_VBO_supported && s_iRcMeshBuffer;
+	const char *pBase = (const char *)s_RcMesh;
+	if ( bBuffer )
+	{
+		gl.glBindBufferARB( GL_ARRAY_BUFFER_ARB, s_iRcMeshBuffer );
+		gl.glBufferDataARB( GL_ARRAY_BUFFER_ARB, s_iRcMeshCount * sizeof( RcStripVert_t ), s_RcMesh, GL_STREAM_DRAW_ARB );
+		pBase = NULL;
+	}
+
 	if ( !s_bRcArraysOn )
 	{
 		if ( gl.glClientActiveTextureARB )
 			gl.glClientActiveTextureARB( GL_TEXTURE0_ARB );
-		gl.glTexCoordPointer( 2, GL_FLOAT, sizeof( RcStripVert_t ), s_RcMesh[0].st );
-		gl.glColorPointer( 4, GL_FLOAT, sizeof( RcStripVert_t ), s_RcMesh[0].color );
-		gl.glVertexPointer( 3, GL_FLOAT, sizeof( RcStripVert_t ), s_RcMesh[0].pos );
+		gl.glTexCoordPointer( 2, GL_FLOAT, sizeof( RcStripVert_t ), pBase + offsetof( RcStripVert_t, st ) );
+		gl.glColorPointer( 4, GL_FLOAT, sizeof( RcStripVert_t ), pBase + offsetof( RcStripVert_t, color ) );
+		gl.glVertexPointer( 3, GL_FLOAT, sizeof( RcStripVert_t ), pBase + offsetof( RcStripVert_t, pos ) );
 		gl.glEnableClientState( GL_TEXTURE_COORD_ARRAY );
 		gl.glEnableClientState( GL_COLOR_ARRAY );
 		gl.glEnableClientState( GL_VERTEX_ARRAY );
@@ -1575,6 +1592,9 @@ static void RcMeshFlush( void )
 	}
 
 	gl.glDrawArrays( GL_TRIANGLES, 0, s_iRcMeshCount );
+
+	if ( bBuffer )
+		gl.glBindBufferARB( GL_ARRAY_BUFFER_ARB, 0 );
 	s_iRcMeshCount = 0;
 }
 

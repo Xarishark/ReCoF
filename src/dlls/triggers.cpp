@@ -5891,6 +5891,8 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 }
 
 
+void RcCutsceneSkipEnter( CBasePlayer *pPlayer );	// ReCoF (B571): rc_cheats.cpp
+
 void CTriggerCamera::FollowTarget( )
 {
 	if (m_hPlayer == NULL)
@@ -5910,6 +5912,9 @@ void CTriggerCamera::FollowTarget( )
 				}
 			}
 		}
+		// ReCoF (B571): Enter also fast forwards a scene the map keeps from this skip, but the endings' (rc_cheats.cpp)
+		else if ( ( GetAsyncKeyState( VK_RETURN ) & 0x8000 ) && ( pev->spawnflags & 1024 ) )
+			RcCutsceneSkipEnter( (CBasePlayer *)( (CBaseEntity *)m_hPlayer ) );
 	}
 
 	if (m_hTarget == NULL || (m_flReturnTime < gpGlobals->time && m_flWait != 666))

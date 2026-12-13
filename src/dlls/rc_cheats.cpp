@@ -62,6 +62,17 @@ void RcCutsceneSkipStop( void )
 	CVAR_SET_FLOAT( "host_framerate", 0 );
 }
 
+// ReCoF (B571): Enter fast forwards a scene the map keeps from being skipped (CTriggerCamera::FollowTarget), and so do
+// this command and the co-op host's skip, without sv_cheats; the endings keep theirs (the c_ending maps, cof_suicide1
+// to 4, and the other campaigns' ending, credits and co-op end maps), which only sv_cheats 1 fast forwards
+static bool RcCutsceneFinalMap( void )
+{
+	const char *pszMap = STRING( gpGlobals->mapname );
+	return strstr( pszMap, "ending" ) || !strncmp( pszMap, "cof_suicide", 11 ) || strstr( pszMap, "credits" ) || strstr( pszMap, "coopend" );
+}
+
+#define RC_CUTSCENE_FINAL_TEXT	"The endings keep their scenes; with sv_cheats 1, rc_cutscene_skip fast forwards them\n"
+
 bool RcCoop_Story( void );	// ReCoF story co-op (rc_coop.cpp)
 void RcCoop_SkipScene( bool bSkippable );
 void RcCoop_SkipVote( CBasePlayer *pPlayer, bool bSkippable );
@@ -92,8 +103,8 @@ static void RcCutsceneSkip( CBasePlayer *pPlayer )
 	if ( g_pGameRules && g_pGameRules->IsMultiplayer() )
 	{
 		bool bSkippable = FClassnameIs( pCamera->pev, "trigger_camera" ) && !( pCamera->pev->spawnflags & 1024 );
-		if ( !bSkippable && !CVAR_GET_FLOAT( "sv_cheats" ) )
-			ClientPrint( pPlayer->pev, HUD_PRINTCONSOLE, "The map keeps this scene from being skipped; with sv_cheats 1, rc_cutscene_skip fast forwards it\n" );
+		if ( !bSkippable && !CVAR_GET_FLOAT( "sv_cheats" ) && RcCutsceneFinalMap() )	// B571
+			ClientPrint( pPlayer->pev, HUD_PRINTCONSOLE, RC_CUTSCENE_FINAL_TEXT );
 		else if ( bGuest )
 			RcCoop_SkipVote( pPlayer, bSkippable );
 		else
@@ -111,14 +122,24 @@ static void RcCutsceneSkip( CBasePlayer *pPlayer )
 		return;
 	}
 
-	if ( !CVAR_GET_FLOAT( "sv_cheats" ) )
+	if ( !CVAR_GET_FLOAT( "sv_cheats" ) && RcCutsceneFinalMap() )	// B571
 	{
-		ClientPrint( pPlayer->pev, HUD_PRINTCONSOLE, "The map keeps this scene from being skipped; with sv_cheats 1, rc_cutscene_skip fast forwards it\n" );
+		ClientPrint( pPlayer->pev, HUD_PRINTCONSOLE, RC_CUTSCENE_FINAL_TEXT );
 		return;
 	}
 
 	g_bRcCutsceneSkip = true;
 	CVAR_SET_FLOAT( "host_framerate", RC_CUTSCENE_SKIP_FRAME );
+}
+
+// ReCoF (B571): Enter in a scene the map keeps from being skipped, single player (CTriggerCamera::FollowTarget, which
+// reads the key on every think while it is down): the fast forward above, once, and nothing in the endings
+void RcCutsceneSkipEnter( CBasePlayer *pPlayer )
+{
+	if ( !pPlayer || g_bRcCutsceneSkip || CVAR_GET_FLOAT( "host_framerate" ) != 0 || RcCutsceneFinalMap() )
+		return;
+
+	RcCutsceneSkip( pPlayer );
 }
 
 // true when pcmd is one of these commands (run or refused), false to let ClientCommand go on

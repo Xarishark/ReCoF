@@ -1,6 +1,7 @@
 //mp3 support added by Killar
 
 #include "hud.h"
+#include "rc_campaign.h"	// ReCoF (B576)
 #include "cl_util.h"
 #include "mp3.h"
 #include "rc_client.h"
@@ -27,6 +28,7 @@ static void BuildGamePath( char *out, int size, const char *sub, const char *nam
 		_snprintf( out, size, "%s/%s/%s", game, sub, name );
 
 	out[size - 1] = 0;
+	RcCampaign_FilePath( out, size );	// ReCoF (B576): a custom campaign's own music and sounds first
 }
 
 using namespace irrklang;

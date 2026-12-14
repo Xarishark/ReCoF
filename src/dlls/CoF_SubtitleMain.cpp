@@ -96,6 +96,7 @@ static int RcSubtitleLine( int language, float CurrentLine, char *DestinationTex
 		break;
 	}
 
+	UTIL_RcCampaignFile( sFileName, sizeof( sFileName ) );	// ReCoF (B576): a custom campaign's own text first
 	std::ifstream file( sFileName );
 	std::string line;
 	DestinationText[0] = 0;	// ReCoF: retail read it uninitialised when the line was missing

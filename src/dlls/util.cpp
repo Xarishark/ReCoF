@@ -2574,6 +2574,37 @@ float UTIL_DotPoints ( const Vector &vecSrc, const Vector &vecCheck, const Vecto
 //=========================================================
 // UTIL_StripToken - for redundant keynames
 //=========================================================
+// ReCoF (B576): pszPath is <game folder>/<file> built for a read straight from disk. While a custom campaign's folder
+// is in the search path (the rc_campaign cvar: client.dll sets it, hw.dll mounts cryoffear/custom/<folder>) and has
+// that file, pszPath becomes its copy, so a campaign's own notes, subtitles and phone messages are read
+void UTIL_RcCampaignFile( char *pszPath, int len )
+{
+	const char *pszFolder = CVAR_GET_STRING( "rc_campaign" );
+	char szGame[256], szCopy[512];
+	int nGame;
+	FILE *f;
+
+	if ( !pszFolder || !pszFolder[0] )
+		return;
+
+	GET_GAME_DIR( szGame );
+	nGame = strlen( szGame );
+	if ( strncmp( pszPath, szGame, nGame ) || ( pszPath[nGame] != '/' && pszPath[nGame] != '\\' ) || strstr( pszPath, "/custom/" ) )
+		return;
+	if ( nGame + 8 + strlen( pszFolder ) + strlen( pszPath + nGame ) >= sizeof( szCopy ) )
+		return;
+
+	sprintf( szCopy, "%s/custom/%s%s", szGame, pszFolder, pszPath + nGame );
+	if ( (int)strlen( szCopy ) >= len )
+		return;
+
+	f = fopen( szCopy, "rb" );
+	if ( !f )
+		return;
+	fclose( f );
+	strcpy( pszPath, szCopy );
+}
+
 void UTIL_StripToken( const char *pKey, char *pDest )
 {
 	int i = 0;

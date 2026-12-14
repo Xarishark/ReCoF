@@ -25,6 +25,20 @@ ReCoF fixes the bugs of **Cry of Fear** (Steam release, version string `1.6a`) a
 
 Questions, bug reports and news: the [ReCoF Discord](https://discord.gg/m63drEUJ4v).
 
+## Verifying a download
+
+Releases carry `SHA256SUMS`, the SHA-256 of each of their files, and `SHA256SUMS.asc`, a PGP signature of that list by the ReCoF release key. The ReCoF Launcher checks every file against its own signed manifest anyway; this is for anyone who installs a zip by hand.
+
+The key is `ReCoF releases (caixax)`, fingerprint `AAA8 6952 0011 4022 91AE  6B18 2531 3F84 3590 FF2A`. It is [RELEASE-KEY.asc](RELEASE-KEY.asc) in this repository and [recof.dev/recof-release-key.asc](https://recof.dev/recof-release-key.asc); the fingerprint must be the same in both.
+
+```
+gpg --import RELEASE-KEY.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+You want "Good signature from ReCoF releases (caixax)", then OK for each file you downloaded. The warning that the key "is not certified with a trusted signature" only means you have not signed the key yourself. On Windows, Git for Windows and Gpg4win both include gpg, and PowerShell's `Get-FileHash <file>` prints a file's SHA-256 to compare with the list.
+
 ## Principles
 
 - **DeCoF stays faithful.** DeCoF reproduces retail exactly, bugs included. Fixes and improvements are made here. Corrections to the decompilation itself, such as a wrong name or a real mismatch, go to DeCoF and are merged in.
@@ -66,7 +80,7 @@ Releases are installed and updated by the [ReCoF Launcher](https://github.com/ca
 python tools/make_release.py --version 0.2.0 --channel beta
 ```
 
-It stages the binaries in game folder layout with `Play ReCoF.bat` and `tools/dist_extra/recof-cvars.json` (the options the launcher shows; add a new `rc_` cvar there when it should appear in the launcher), and runs `cargo xtask pack-recof` from a ReCoF-Launcher checkout next to this one, which signs the manifest with the launcher key. Both sets carry the rebuilt `CoFLaunchApp.exe`; the script also writes `ReCoF-v<version>.zip`, the same files in one zip for installing by hand. Upload the four files from `build/release/v<version>/upload` to the GitHub release `v<version>`; its body is the changelog the launcher shows. A beta is a GitHub prerelease, which launchers on the stable channel do not see.
+It stages the binaries in game folder layout with `Play ReCoF.bat` and `tools/dist_extra/recof-cvars.json` (the options the launcher shows; add a new `rc_` cvar there when it should appear in the launcher), and runs `cargo xtask pack-recof` from a ReCoF-Launcher checkout next to this one, which signs the manifest with the launcher key. Both sets carry the rebuilt `CoFLaunchApp.exe`; the script also writes `ReCoF-v<version>.zip`, the same files in one zip for installing by hand. Upload the four files from `build/release/v<version>/upload` to the GitHub release `v<version>`; its body is the changelog the launcher shows. A beta is a GitHub prerelease, which launchers on the stable channel do not see. Once the release is published, `python tools/pgp_sign_release.py --tag v<version>` adds `SHA256SUMS` and `SHA256SUMS.asc` to it (`--repo caixax/ReCoF-Launcher` and so on for the other repositories); it needs the release key, which only the release machine has.
 
 ## Merging DeCoF corrections
 

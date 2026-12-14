@@ -2029,3 +2029,26 @@ void GL_LoadFilterTexture( float r, float g, float b, float brightness )
 		free( data );
 	}
 }
+
+// ReCoF (B574): a campaign folder came into or left the search path (rc_campaign.c). A studio model's textures are
+// kept by the model's name and the texture's for the whole game, so a model that the new folder replaces would keep
+// the old pictures: they are freed here, and the models load them again (Cache_Flush dropped the models themselves).
+// In the .rcdata section with rc_campaign.c.
+#pragma code_seg( ".rctext" )
+#pragma data_seg( ".rcdata" )
+#pragma bss_seg( ".rcbss" )
+#pragma const_seg( ".rcdata" )
+
+static char rc_szModelTextures[] = "models/";
+
+void GL_RcForgetModelTextures( void )
+{
+	int			i;
+	gltexture_t	*glt;
+
+	for ( i = 0, glt = gltextures; i < numgltextures; i++, glt++ )
+	{
+		if ( glt->servercount == 0 && !Q_strncmp( glt->identifier, rc_szModelTextures, sizeof( rc_szModelTextures ) - 1 ) )
+			GL_FreeGLTex( glt );
+	}
+}

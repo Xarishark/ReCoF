@@ -29,6 +29,7 @@
 #include "sv_log.h"
 #include "pmove.h"
 #include "rc_coop.h"	// ReCoF: story co-op
+#include "rc_campaign.h"	// ReCoF (B574): custom campaign folders
 #include "cdll_int.h"
 #include "vgui_int.h"
 #include "eiface.h"
@@ -1154,6 +1155,7 @@ void Host_Map_f( void )
 	}
 
 	CL_Disconnect();
+	RcCampaign_Check();	// ReCoF (B574): the campaign folder of rc_campaign in the search path
 
 	if ( careerState == CAREER_LOADING )
 		g_careerState = CAREER_LOADING;
@@ -2102,6 +2104,7 @@ int Host_Load( const char *pName )
 
 	_snprintf( name, sizeof( name ), "map %s\n", gameHeader.mapName );
 	CL_Disconnect();
+	RcCampaign_Check();	// ReCoF (B574)
 	Host_Map( false, name, gameHeader.mapName, true );
 	RcCoop_Loaded();	// ReCoF: story co-op, each saved player waits for a client
 

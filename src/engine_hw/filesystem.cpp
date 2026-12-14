@@ -20,6 +20,7 @@ qboolean	IsGameSubscribed( const char *game );
 
 int			FileSystem_Init( char *basedir, void *voidfilesystemFactory );
 void		FileSystem_Shutdown( void );
+#include "rc_campaign.h"	// ReCoF (B574)
 }
 
 #include "steam_api_c.h"
@@ -336,6 +337,8 @@ int FileSystem_SetGameDirectory( const char *pDefaultDir, const char *pGameDir )
 	temp[sizeof( temp ) - 1] = 0;
 	COM_FixSlashes( temp );
 	g_pFileSystem->AddSearchPath( temp, "BASE" );
+
+	RcCampaign_AddPath( pDefaultDir );	// ReCoF (B574): a custom campaign's folder, ahead of the game's files
 
 	_snprintf( temp, sizeof( temp ) - 1, "%s/%s", GetBaseDirectory(), pDefaultDir );
 	temp[sizeof( temp ) - 1] = 0;

@@ -164,6 +164,19 @@ void DLLEXPORT HUD_PlayerMove( struct playermove_s *ppmove, int server )
 	PM_Move( ppmove, server );
 }
 
+// ReCoF (B573): the engine's GetLocalPlayer is &cl_entities[cl.playernum + 1] with no test, so with no map loaded
+// (cl_entities freed) it gave an address in the first 64 KB, which Windows never maps, instead of NULL. The menus'
+// "no player" tests (CGameMenu, CGameOver, CLanguage, CSaveLoad) never caught it, and a click on the Language screen,
+// still up but unseen under the 2D menu, played its sound at the player's origin read from there (hw.dll
+// S_StartDynamicSound, reading 0xE78). No player is ever there, so such an address is NULL now
+static struct cl_entity_s *( *s_pfnRcGetLocalPlayer )( void );
+
+static struct cl_entity_s *RcGetLocalPlayer( void )
+{
+	struct cl_entity_s *pPlayer = s_pfnRcGetLocalPlayer();
+	return (size_t)pPlayer < 0x10000 ? NULL : pPlayer;
+}
+
 int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 {
 	gEngfuncs = *pEnginefuncs;
@@ -172,6 +185,8 @@ int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 		return 0;
 
 	memcpy(&gEngfuncs, pEnginefuncs, sizeof(cl_enginefunc_t));
+	s_pfnRcGetLocalPlayer = gEngfuncs.GetLocalPlayer;	// ReCoF (B573)
+	gEngfuncs.GetLocalPlayer = RcGetLocalPlayer;
 
 	EV_HookEvents();
 

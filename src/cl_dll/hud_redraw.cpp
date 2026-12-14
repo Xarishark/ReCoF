@@ -17,6 +17,7 @@
 //
 #include <math.h>
 #include "hud.h"
+#include "rc_campaign.h"	// ReCoF (B575)
 #include "rc_client.h"
 #include "rc_prof.h"
 #include "cl_util.h"
@@ -306,7 +307,7 @@ void DrawMP3Frame_guess( void )
 int CHud :: Redraw( float flTime, int intermission )
 {
 	char szText[128];
-	char szCmd[32];
+	char szCmd[96];	// ReCoF (B575): room for a campaign's save name
 
 	ApplyPostEffects(); // buz
 	RcDrawVignette();	// ReCoF (B308): the corners darkened, under the HUD
@@ -315,7 +316,10 @@ int CHud :: Redraw( float flTime, int intermission )
 	{
 		if ( gEngfuncs.GetClientTime() > m_flSaveHackTime_guess )
 		{
-			sprintf( szCmd, "savehack cofsave%i\n", m_iSaveHackSlot_guess );
+			char szSave[64];
+			RcCampaign_SaveName( m_iSaveHackSlot_guess, szSave, sizeof( szSave ) );	// ReCoF (B575): the campaign's own slot
+			_snprintf( szCmd, sizeof( szCmd ) - 1, "savehack %s\n", szSave );
+			szCmd[sizeof( szCmd ) - 1] = 0;
 			ServerCmd( szCmd );
 			m_bSaveHack_guess = false;
 			m_flSaveHackTime_guess = 0;

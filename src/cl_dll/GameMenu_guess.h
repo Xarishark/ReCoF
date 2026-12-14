@@ -6,18 +6,23 @@
 #ifndef _GAMEMENU_H
 #define _GAMEMENU_H
 #include "rc_vgui1.h"	// ReCoF (B401): CRcImagePanel
+#include "rc_campaign.h"	// ReCoF (B575)
 using namespace vgui;
 
 #define MAX_CAMPAIGNS_guess	256
 
-// a custom campaign, read from maps/*.custom
+// a custom campaign, read from maps/*.custom (ReCoF B575: and custom/<folder>/maps/*.custom)
 typedef struct
 {
 	char	szFirstMap[64];		// "firstmap"
 	char	szDescription[64];	// "description", the text of its button
 	char	szAuthor[64];		// "author"
 	bool	bValid;
+	char	szFolder[RC_CAMPAIGN_FOLDER];	// ReCoF (B575): its folder inside custom/, empty for a campaign in maps/
+	char	szKey[RC_CAMPAIGN_KEY];	// ReCoF (B575): the name its saves carry
 } campaign_t_guess;
+
+#define RC_CAMPAIGN_LOAD_CMD	1000	// ReCoF (B575): ActionSignal of the Load button beside campaign i
 
 class CCampaignSlider : public Slider
 {
@@ -108,6 +113,7 @@ public:
 	CRcImagePanel	*m_pQuit_guess;		// 0xc73c
 	int		m_iUnknownC740_guess;			// 0xc740, never used in 1.6a
 	int		m_iUnknownC744_guess;			// 0xc744, never used in 1.6a
+	ColorButton	*m_pRcLoadButton[MAX_CAMPAIGNS_guess];	// ReCoF (B575): Load, beside a campaign that has saves of its own
 };
 
 class CGameMenuHandler_Command : public ActionSignal

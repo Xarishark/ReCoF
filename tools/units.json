@@ -1537,6 +1537,10 @@
           "source": "src/cl_dll/rc_client.cpp"
         },
         {
+          "name": "cl_dll/rc_campaign",
+          "source": "src/cl_dll/rc_campaign.cpp"
+        },
+        {
           "name": "cl_dll/rc_prof",
           "source": "src/cl_dll/rc_prof.cpp"
         },
@@ -1840,6 +1844,7 @@
           "cl_dll/vgui_tips",
           "cl_dll/view",
           "cl_dll/rc_client",
+          "cl_dll/rc_campaign",
           "cl_dll/rc_prof",
           "cl_dll/rc_bones",
           "cl_dll/rc_glsl",

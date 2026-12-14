@@ -6516,7 +6516,8 @@ void CBasePlayer::PostThink()
 
 	// ReCoF (B481): 0x100 tells the other players' clients that this one holds the lantern, whose light is his view
 	// model's alone (gl_studiomodel.cpp DrawPlayerFlashlights_guess draws it at his hand; charliee1w 75c9b2e1)
-	int iRcLightFlags = m_iFlashlightFlags;
+	int iRcLightFlags;	// set apart from its declaration: PostThink's goto pt_end jumps over it, which GCC refuses for an initialized one
+	iRcLightFlags = m_iFlashlightFlags;
 	if ( g_pGameRules && g_pGameRules->IsMultiplayer() && IsAlive() && m_pActiveItem && FClassnameIs( m_pActiveItem->pev, "weapon_lantern" ) )
 		iRcLightFlags |= 0x100;
 

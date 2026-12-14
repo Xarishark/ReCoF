@@ -43,7 +43,6 @@ static kbutton_t	in_rcducktap;
 static cvar_t		*rc_autojump;
 static cvar_t		*rc_ducktap_priority;
 static cvar_t		*rc_jump_priority;
-static int			s_bDucktapReleased;	// +rc_ducktap released duck on the frame before
 static cvar_t		*rc_rawinput;
 static cvar_t		*rc_vsync;	// B304
 static cvar_t		*rc_omgbruh_sound;	// B318
@@ -1018,9 +1017,8 @@ int RcHLMovement( void )
 }
 
 //-----------------------------------------------------------------------------
-// called at the end of CL_CreateMove: +rc_ducktap and rc_autojump work on the buttons of the command, as
-// RebuiltSimon's +rs_ducktap and rs_autojump do. With rc_jump_priority, holding jump pauses +rc_ducktap;
-// with rc_ducktap_priority, holding +rc_ducktap pauses rc_autojump
+// called at the end of CL_CreateMove: the sprint key in Half-Life movement, then +rc_ducktap and rc_autojump, which
+// come from RebuiltSimon's +rs_ducktap and rs_autojump and are GPL 3 with it (rc_speedrun.cpp)
 //-----------------------------------------------------------------------------
 void RcClient_CreateMove( usercmd_t *cmd )
 {
@@ -1031,30 +1029,8 @@ void RcClient_CreateMove( usercmd_t *cmd )
 	if ( !pmove || !rc_autojump )
 		return;
 
-	int bOnGround = pmove->onground != -1;
-	int bDucktap = ( in_rcducktap.state & 1 ) && !( rc_jump_priority->value && ( cmd->buttons & IN_JUMP ) );
-
-	if ( bDucktap )
-	{
-		// press duck for one frame on the ground, release it on the next, so each landing ducktaps
-		if ( pmove->movetype == MOVETYPE_WALK && bOnGround && s_bDucktapReleased )
-		{
-			cmd->buttons |= IN_DUCK;
-			s_bDucktapReleased = 0;
-		}
-		else
-		{
-			cmd->buttons &= ~IN_DUCK;
-			s_bDucktapReleased = 1;
-		}
-	}
-
-	// release jump in the air, so holding it jumps again on landing
-	if ( rc_autojump->value && pmove->movetype == MOVETYPE_WALK && !( rc_ducktap_priority->value && bDucktap ) )
-	{
-		if ( !bOnGround && pmove->waterlevel <= 1 )
-			cmd->buttons &= ~IN_JUMP;
-	}
+	RcSpeedrun_CreateMove( cmd, ( in_rcducktap.state & 1 ) != 0, rc_autojump->value != 0, rc_ducktap_priority->value != 0,
+		rc_jump_priority->value != 0 );
 }
 
 //-----------------------------------------------------------------------------

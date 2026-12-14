@@ -8,6 +8,7 @@ void RcClient_Init( void );
 
 // +rc_ducktap and rc_autojump (called at the end of CL_CreateMove)
 void RcClient_CreateMove( struct usercmd_s *cmd );
+void RcSpeedrun_CreateMove( struct usercmd_s *cmd, bool bDucktapHeld, bool bAutojump, bool bDucktapPriority, bool bJumpPriority );	// rc_speedrun.cpp, GPL 3
 
 // rc_hlmovement: 1 when the server runs Half-Life 1 movement (physinfo "hlm", the key pm_shared reads)
 int RcHLMovement( void );

@@ -74,9 +74,9 @@ owned copy of the game.
 The code ReCoF adds to the game is under the MIT License of part 1,
 Copyright (c) 2026 caixax:
 
-  - the files written for ReCoF: src/cl_dll/rc_*, src/dlls/rc_*,
-    src/gameui/Rc*, and any other file whose header says it was written
-    for ReCoF;
+  - the files written for ReCoF: src/cl_dll/rc_* (except
+    src/cl_dll/rc_speedrun.cpp, below), src/dlls/rc_*, src/gameui/Rc*,
+    and any other file whose header says it was written for ReCoF;
   - every change ReCoF made to the other files of src/ after it was forked
     from DeCoF. The git history shows each one, and most are marked with a
     "ReCoF" comment.
@@ -85,6 +85,13 @@ Such a change may be reused on its own under the MIT License. A file that
 descends from the Half-Life SDK or Paranoia keeps the terms of part 2 as a
 whole, with ReCoF's changes in it, and code reconstructed from the retail
 binaries stays under part 3 however much of it ReCoF changed.
+
+src/cl_dll/rc_speedrun.cpp is not under the MIT License. Its information
+panel, HUD numbers, jump speed, ducktap and autojump were written from the
+source of RebuiltSimon by cd_n0 (https://github.com/cd-n0/RebuiltSimon),
+which is under the GNU General Public License version 3, so the whole file
+is under that license too, as cd_n0 asked. Its full text is in
+LICENSES/GPL-3.0.txt.
 
 src/external/ holds third-party code under the licenses that come with it:
 the discord-rpc fork of YaLTeR (Discord's discord-rpc, MIT) and RapidJSON

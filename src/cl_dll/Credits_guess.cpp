@@ -12,6 +12,7 @@
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
 #include "Credits_guess.h"
+#include "rc_campaign.h"	// ReCoF (B576)
 #include "CoopStats_guess.h"
 #include <stdarg.h>
 
@@ -223,7 +224,10 @@ CCredits::CCredits() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 int CCredits::CountLines_guess()
 {
-	std::ifstream file( m_szFile_guess );
+	char szRcFile[sizeof( m_szFile_guess )];	// ReCoF (B576): a custom campaign's own text first
+	strcpy( szRcFile, m_szFile_guess );
+	RcCampaign_FilePath( szRcFile, sizeof( szRcFile ) );
+	std::ifstream file( szRcFile );
 	std::string line;
 	std::vector<std::string> lines;
 
@@ -763,7 +767,10 @@ int MsgCredits_guess( const char *pszName, int iSize, void *pbuf )
 
 void CCredits::SetLine_guess( int iUnused, int iLine )
 {
-	std::ifstream file( m_szFile_guess );
+	char szRcFile[sizeof( m_szFile_guess )];	// ReCoF (B576): a custom campaign's own text first
+	strcpy( szRcFile, m_szFile_guess );
+	RcCampaign_FilePath( szRcFile, sizeof( szRcFile ) );
+	std::ifstream file( szRcFile );
 	std::string line;
 	std::string line2;
 	line = iLine;

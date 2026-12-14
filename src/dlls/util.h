@@ -605,6 +605,9 @@ float UTIL_SharedRandomFloat( unsigned int seed, float low, float high );
 
 float UTIL_WeaponTimeBase( void );
 
+// ReCoF (B576): a custom campaign's copy of a file read straight from disk, when its folder has one
+void UTIL_RcCampaignFile( char *pszPath, int len );
+
 // CoF 1.6a (util.cpp, no symbol): plays a weapon sound; used by the weapons
 // of the final patch for their "weapons_new/" fire sounds
 void PlayWeaponSound_guess( const char *sample, int iParam2_guess, bool bParam3_guess, Vector vecOrigin, CBaseEntity *pPlayer, bool bParam6_guess );

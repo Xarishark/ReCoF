@@ -15100,6 +15100,7 @@ void CBasePlayer::AddDocument( CCoFDocument *pDocument )
 			GET_GAME_DIR( sFileName );
 			strcat( sFileName, "/notes/" );
 			strcat( sFileName, pDocument->note1 );
+			UTIL_RcCampaignFile( sFileName, sizeof( sFileName ) );	// ReCoF (B576): a custom campaign's own note first
 
 			std::vector<std::string> text_file;
 

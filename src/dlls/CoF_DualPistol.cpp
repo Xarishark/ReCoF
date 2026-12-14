@@ -87,6 +87,7 @@ void MessageGet( int phonemessage )
 	char sLineText[256];
 	char DestinationText[256];
 
+	UTIL_RcCampaignFile( sFileName, sizeof( sFileName ) );	// ReCoF (B576): a custom campaign's own text first
 	std::ifstream file( sFileName );
 	std::string line;
 

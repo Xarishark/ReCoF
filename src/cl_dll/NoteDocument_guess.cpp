@@ -12,6 +12,7 @@
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
 #include "NoteDocument_guess.h"
+#include "rc_campaign.h"	// ReCoF (B576)
 #include "..\game_shared\vgui_loadtga.h"
 
 CNoteDocument::CNoteDocument( int iTrans, int iRemoveMe, int x, int y, int wide, int tall ) : CMenuPanel( iTrans, iRemoveMe, x, y, wide, tall )
@@ -135,6 +136,7 @@ int CNoteDocument::CountLines_guess()
 		break;
 	}
 
+	RcCampaign_FilePath( szPath, sizeof( szPath ) );	// ReCoF (B576): a custom campaign's own note first
 	std::ifstream file( szPath );
 	std::string line;
 	std::vector<std::string> lines;
@@ -376,6 +378,7 @@ void CNoteDocument::NextLine_guess()
 		break;
 	}
 
+	RcCampaign_FilePath( szPath, sizeof( szPath ) );	// ReCoF (B576): a custom campaign's own note first
 	std::ifstream file( szPath );
 	std::string line;
 	std::string strUnused_guess;
@@ -473,6 +476,7 @@ void CNoteDocument::PrevLine_guess()
 		break;
 	}
 
+	RcCampaign_FilePath( szPath, sizeof( szPath ) );	// ReCoF (B576): a custom campaign's own note first
 	std::ifstream file( szPath );
 	std::string line;
 	std::string strUnused_guess;
@@ -637,6 +641,7 @@ void CNoteDocument::SetText_guess()
 		break;
 	}
 
+	RcCampaign_FilePath( szPath, sizeof( szPath ) );	// ReCoF (B576): a custom campaign's own note first
 	std::ifstream file( szPath );
 	std::string line;
 	std::string strUnused_guess;

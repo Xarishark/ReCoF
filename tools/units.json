@@ -1998,6 +1998,10 @@
           "source": "src/engine_hw/rc_coop.c"
         },
         {
+          "name": "engine/rc_campaign",
+          "source": "src/engine_hw/rc_campaign.c"
+        },
+        {
           "name": "engine/CL_PARSE",
           "source": "src/engine_hw/CL_PARSE.C"
         },
@@ -4100,7 +4104,8 @@
           "bzip2/huffman",
           "bzip2/crctable",
           "bzip2/randtable",
-          "engine/rc_coop"
+          "engine/rc_coop",
+          "engine/rc_campaign"
         ]
       }
     },

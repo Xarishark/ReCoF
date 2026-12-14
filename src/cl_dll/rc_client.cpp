@@ -942,6 +942,10 @@ void RcClient_Init( void )
 	gEngfuncs.pfnRegisterVariable( "rc_coop", "0", 0 );
 	gEngfuncs.pfnRegisterVariable( "rc_player_collide", "1", FCVAR_ARCHIVE );	// B500: the host's, hl.dll reads it by name
 	gEngfuncs.pfnRegisterVariable( "rc_coop_left", "0", 0 );
+	// B575: the folder inside custom/ of the custom campaign that runs, empty for none; the menus set it when a game
+	// starts or loads (rc_campaign.cpp), hw.dll puts the folder in the search path at the map and load commands
+	// (rc_campaign.c), hl.dll and client.dll read the campaign's copies of the game's text files through it
+	gEngfuncs.pfnRegisterVariable( "rc_campaign", "", 0 );
 	// B394: story co-op proximity voice (hw.dll rc_coop.c RcVoice_*): 1 a teammate's voice comes from where he stands;
 	// it falls silent at rc_voice_range units, and behind a wall it is muffled at rc_voice_wall percent of its volume
 	// B399: the menus' size in percent on top of the size for the screen (GameUI.dll RcTheme.cpp RcUiScale)

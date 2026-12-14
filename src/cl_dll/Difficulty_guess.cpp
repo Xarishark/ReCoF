@@ -9,6 +9,7 @@
 #include "..\game_shared\vgui_checkbutton2.h"
 #include "Difficulty_guess.h"
 #include "GameMenu_guess.h"
+#include "rc_campaign.h"	// ReCoF (B575)
 #include "..\game_shared\vgui_loadtga.h"
 
 extern int iMenuMode_guess;
@@ -113,6 +114,7 @@ void CDifficulty::ActionSignal( int cmd )
 			sprintf( szCommand, "campaign %s", gViewPort->m_pGameMenu_guess->m_pszCampaign_guess );
 			gEngfuncs.pfnServerCmd( szCommand );
 		}
+		RcCampaign_Apply();	// ReCoF (B575): the picked campaign's folder (or none) in the search path at its map
 		gEngfuncs.pfnServerCmd( "skillset 1" );
 		setVisible( false );
 		if ( strstr( gEngfuncs.pfnGetLevelName(), "game_menu" ) )
@@ -124,6 +126,7 @@ void CDifficulty::ActionSignal( int cmd )
 			sprintf( szCommand, "campaign %s", gViewPort->m_pGameMenu_guess->m_pszCampaign_guess );
 			gEngfuncs.pfnServerCmd( szCommand );
 		}
+		RcCampaign_Apply();	// ReCoF (B575): the picked campaign's folder (or none) in the search path at its map
 		gEngfuncs.pfnServerCmd( "skillset 2" );
 		setVisible( false );
 		if ( strstr( gEngfuncs.pfnGetLevelName(), "game_menu" ) )
@@ -135,6 +138,7 @@ void CDifficulty::ActionSignal( int cmd )
 			sprintf( szCommand, "campaign %s", gViewPort->m_pGameMenu_guess->m_pszCampaign_guess );
 			gEngfuncs.pfnServerCmd( szCommand );
 		}
+		RcCampaign_Apply();	// ReCoF (B575): the picked campaign's folder (or none) in the search path at its map
 		gEngfuncs.pfnServerCmd( "skillset 3" );
 		setVisible( false );
 		if ( strstr( gEngfuncs.pfnGetLevelName(), "game_menu" ) )
@@ -148,6 +152,7 @@ void CDifficulty::ActionSignal( int cmd )
 				sprintf( szCommand, "campaign %s", gViewPort->m_pGameMenu_guess->m_pszCampaign_guess );
 				gEngfuncs.pfnServerCmd( szCommand );
 			}
+			RcCampaign_Apply();	// ReCoF (B575): the picked campaign's folder (or none) in the search path at its map
 			gEngfuncs.pfnServerCmd( "skillset 4" );
 			setVisible( false );
 			if ( strstr( gEngfuncs.pfnGetLevelName(), "game_menu" ) )

@@ -10,6 +10,7 @@
 #include "GameOver_guess.h"
 #include "SaveLoad_guess.h"
 #include "..\game_shared\vgui_loadtga.h"
+#include "rc_campaign.h"	// ReCoF (B575)
 
 extern int iMenuMode_guess;
 extern int iDoctorMode_guess;
@@ -136,6 +137,7 @@ void CGameOver::ActionSignal( int cmd )
 			gViewPort->m_pSaveLoad_guess->m_flSlot4ClickTime_guess = 0;
 			gViewPort->m_pSaveLoad_guess->m_flSlot5ClickTime_guess = 0;
 			gViewPort->m_pSaveLoad_guess->m_iMode_guess = 1;
+			RcCampaign_PickRunning();	// ReCoF (B575): the running campaign's slots
 			gViewPort->m_pSaveLoad_guess->ReadAllSlots_guess();
 			gViewPort->m_pSaveLoad_guess->setVisible( true );
 			gViewPort->UpdateCursorState();

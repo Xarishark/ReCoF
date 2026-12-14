@@ -259,6 +259,18 @@ CGameMenu::CGameMenu() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 		m_pCampaignButton_guess[i]->setContentAlignment( Label::a_center );
 	}
 
+	// ReCoF (B575): Load, at the right of a campaign that has saves of its own (ReadCampaigns_guess shows it)
+	for ( i = 0; i < MAX_CAMPAIGNS_guess; i++ )
+	{
+		m_pRcLoadButton[i] = new ColorButton( "Load", 555, i * 32, 120, 32, false, true );
+		m_pRcLoadButton[i]->setParent( m_pCampaignList_guess->getClient() );
+		m_pRcLoadButton[i]->addActionSignal( new CGameMenuHandler_Command( this, RC_CAMPAIGN_LOAD_CMD + i ) );
+		m_pRcLoadButton[i]->setVisible( false );
+		m_pRcLoadButton[i]->setContentAlignment( Label::a_center );
+		m_pRcLoadButton[i]->setUnArmedColor( 255, 255, 255, 0 );
+		m_pRcLoadButton[i]->setArmedColor( 255, 0, 0, 0 );
+	}
+
 	m_pAuthorLabel_guess = new Label( " ", 0, 0, ScreenWidth, 64 );
 	m_pAuthorLabel_guess->setParent( this );
 	m_pAuthorLabel_guess->setFgColor( 255, 255, 255, 0 );
@@ -294,7 +306,19 @@ void CGameMenu::ActionSignal( int cmd )
 
 	int index = cmd - 50;
 
-	if ( index >= 0 && index < 30 && m_Campaigns_guess[index].bValid )
+	// ReCoF (B575): Load beside a campaign opens the Load Game screen with that campaign's own slots
+	bool bRcCampaignLoad = false;
+	int iRcLoad = cmd - RC_CAMPAIGN_LOAD_CMD;
+
+	if ( iRcLoad >= 0 && iRcLoad < MAX_CAMPAIGNS_guess && m_Campaigns_guess[iRcLoad].bValid )
+	{
+		RcCampaign_Pick( m_Campaigns_guess[iRcLoad].szFolder, m_Campaigns_guess[iRcLoad].szKey );
+		bRcCampaignLoad = true;
+		cmd = 2;
+	}
+
+	// ReCoF (B575): every campaign of the list, not the first 30
+	if ( index >= 0 && index < MAX_CAMPAIGNS_guess && m_Campaigns_guess[index].bValid )
 	{
 		setVisible( false );
 		gViewPort->UpdateCursorState();
@@ -303,6 +327,7 @@ void CGameMenu::ActionSignal( int cmd )
 		if ( gViewPort->m_pDifficulty_guess )
 		{
 			m_pszCampaign_guess = m_Campaigns_guess[index].szFirstMap;
+			RcCampaign_Pick( m_Campaigns_guess[index].szFolder, m_Campaigns_guess[index].szKey );	// ReCoF (B575)
 			gViewPort->m_pDifficulty_guess->setVisible( true );
 			gViewPort->UpdateCursorState();
 		}
@@ -318,6 +343,7 @@ void CGameMenu::ActionSignal( int cmd )
 		if ( gViewPort->m_pDifficulty_guess )
 		{
 			m_pszCampaign_guess = NULL;
+			RcCampaign_Pick( "", "" );	// ReCoF (B575): the main game
 			gViewPort->m_pDifficulty_guess->setVisible( true );
 			gViewPort->UpdateCursorState();
 		}
@@ -342,6 +368,8 @@ void CGameMenu::ActionSignal( int cmd )
 			gViewPort->m_pSaveLoad_guess->m_flSlot5ClickTime_guess = 0;
 
 			gViewPort->m_pSaveLoad_guess->m_iMode_guess = 1;
+			if ( !bRcCampaignLoad )
+				RcCampaign_Pick( "", "" );	// ReCoF (B575): Load Game shows the main game's slots
 			gViewPort->m_pSaveLoad_guess->ReadAllSlots_guess();
 			gViewPort->m_pSaveLoad_guess->setVisible( true );
 			gViewPort->UpdateCursorState();
@@ -454,7 +482,10 @@ void CGameMenu::ActionSignal( int cmd )
 		gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
 
 		for ( i = 0; i < MAX_CAMPAIGNS_guess; i++ )
+		{
 			m_pCampaignButton_guess[i]->setVisible( false );
+			m_pRcLoadButton[i]->setVisible( false );	// ReCoF (B575)
+		}
 		break;
 	}
 }
@@ -521,8 +552,9 @@ void CGameMenu::ParseCampaign_guess( char *pszFile, int index )
 
 	gEngfuncs.Con_Printf( "PARSING CUSTOM CAMPAIGN: %s\n", pszFile );
 
-	strcpy( szPath, "maps/" );
-	strcat( szPath, pszFile );
+	// ReCoF (B575): pszFile is relative to the game folder, maps/<file> or custom/<folder>/maps/<file>
+	strncpy( szPath, pszFile, sizeof( szPath ) - 1 );
+	szPath[sizeof( szPath ) - 1] = 0;
 
 	pFile = (char *)gEngfuncs.COM_LoadFile( szPath, 5, NULL );
 
@@ -574,6 +606,31 @@ void CGameMenu::ParseCampaign_guess( char *pszFile, int index )
 		gEngfuncs.Con_Printf( "PARSING CUSTOM CAMPAIGN: Couldn't parse data from campaign file %s\n", pszFile );
 }
 
+// ReCoF (B575): one campaign file into slot i: pszRel relative to the game folder, pszFolder its folder inside custom/
+// (empty for maps/), pszKeyFrom the name its saves take (the folder's, or the file's without .custom)
+static void RcParseCampaign( CGameMenu *pMenu, int i, const char *pszRel, const char *pszFolder, const char *pszKeyFrom )
+{
+	char szRel[256], szKeyFrom[256];
+	strncpy( szRel, pszRel, sizeof( szRel ) - 1 );
+	szRel[sizeof( szRel ) - 1] = 0;
+	strncpy( szKeyFrom, pszKeyFrom, sizeof( szKeyFrom ) - 1 );
+	szKeyFrom[sizeof( szKeyFrom ) - 1] = 0;
+	if ( !pszFolder[0] )
+	{
+		char *pszDot = strrchr( szKeyFrom, '.' );
+		if ( pszDot )
+			*pszDot = 0;
+	}
+
+	pMenu->ParseCampaign_guess( szRel, i );
+	campaign_t_guess &c = pMenu->m_Campaigns_guess[i];
+	strncpy( c.szFolder, pszFolder, sizeof( c.szFolder ) - 1 );
+	c.szFolder[sizeof( c.szFolder ) - 1] = 0;
+	RcCampaign_MakeKey( szKeyFrom, c.szKey );
+	if ( !c.szKey[0] )
+		strcpy( c.szKey, "campaign" );
+}
+
 void CGameMenu::ReadCampaigns_guess()
 {
 	int i;
@@ -613,12 +670,63 @@ void CGameMenu::ReadCampaigns_guess()
 				{
 					if ( !m_Campaigns_guess[i].bValid )
 					{
-						ParseCampaign_guess( fd.cFileName, i );
+						RcParseCampaign( this, i, ( "maps/" + std::string( fd.cFileName ) ).c_str(), "", fd.cFileName );	// ReCoF (B575)
 						break;
 					}
 				}
 			}
 		} while ( FindNextFile( hFind, &fd ) > 0 );
+		FindClose( hFind );	// ReCoF (B575)
+	}
+
+	// ReCoF (B575): the campaigns kept in a folder of their own, custom/<folder>/maps/*.custom, or
+	// custom/<folder>/cryoffear/maps/*.custom when the zip had the game's folder at its top (rc_campaign.cpp)
+	std::string custom = std::string( gEngfuncs.pfnGetGameDirectory() ) + "/custom/";
+	WIN32_FIND_DATA fdDir;
+	HANDLE hDir = FindFirstFile( ( custom + "*" ).c_str(), &fdDir );
+
+	if ( hDir != INVALID_HANDLE_VALUE )
+	{
+		do
+		{
+			if ( !( fdDir.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) || fdDir.cFileName[0] == '.' )
+				continue;
+
+			std::string folder = fdDir.cFileName;
+			if ( folder.size() + 11 >= RC_CAMPAIGN_FOLDER )
+				continue;
+			if ( GetFileAttributes( ( custom + folder + "/maps" ).c_str() ) == INVALID_FILE_ATTRIBUTES &&
+				GetFileAttributes( ( custom + folder + "/cryoffear/maps" ).c_str() ) != INVALID_FILE_ATTRIBUTES )
+				folder += "/cryoffear";
+
+			WIN32_FIND_DATA fdFile;
+			HANDLE hFile = FindFirstFile( ( custom + folder + "/maps/*.custom" ).c_str(), &fdFile );
+
+			if ( hFile == INVALID_HANDLE_VALUE )
+				continue;
+
+			do
+			{
+				for ( i = 0; i < MAX_CAMPAIGNS_guess; i++ )
+				{
+					if ( !m_Campaigns_guess[i].bValid )
+					{
+						RcParseCampaign( this, i, ( "custom/" + folder + "/maps/" + fdFile.cFileName ).c_str(), folder.c_str(), fdDir.cFileName );
+						break;
+					}
+				}
+			} while ( FindNextFile( hFile, &fdFile ) > 0 );
+			FindClose( hFile );
+		} while ( FindNextFile( hDir, &fdDir ) > 0 );
+		FindClose( hDir );
+	}
+
+	// ReCoF (B575): Load beside each campaign that has saves of its own; its title makes room for it
+	for ( i = 0; i < MAX_CAMPAIGNS_guess; i++ )
+	{
+		bool bLoad = m_Campaigns_guess[i].bValid && RcCampaign_SaveCount( m_Campaigns_guess[i].szKey ) > 0;
+		m_pCampaignButton_guess[i]->setSize( bLoad ? 520 : 650, 32 );
+		m_pRcLoadButton[i]->setVisible( bLoad );
 	}
 }
 
@@ -735,7 +843,10 @@ void CGameMenu::setVisible( bool state )
 		gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
 
 		for ( int i = 0; i < MAX_CAMPAIGNS_guess; i++ )
+		{
 			m_pCampaignButton_guess[i]->setVisible( false );
+			m_pRcLoadButton[i]->setVisible( false );	// ReCoF (B575)
+		}
 	}
 
 	Panel::setVisible( state );

@@ -19,6 +19,37 @@
 #include "event_api.h"
 #include <windows.h>
 #include <time.h>
+#include "rc_campaign.h"	// ReCoF (B575)
+
+// ReCoF (B575): each custom campaign has its own five slots (rc_campaign.cpp): the save info file of a slot of the
+// picked campaign, and a load that applies the pick (its folder in the search path) and loads that campaign's slot
+static byte *RcLoadSaveInfo( int slot )
+{
+	char szName[64], szPath[80];
+	RcCampaign_InfoName( slot, szName, sizeof( szName ) );
+	_snprintf( szPath, sizeof( szPath ) - 1, "SAVE/%s", szName );
+	szPath[sizeof( szPath ) - 1] = 0;
+	return gEngfuncs.COM_LoadFile( szPath, 5, NULL );
+}
+
+static const char *RcSaveInfoName( int slot )
+{
+	static char s_szName[64];
+	RcCampaign_InfoName( slot, s_szName, sizeof( s_szName ) );
+	return s_szName;
+}
+
+static void RcCofLoad( int slot )
+{
+	char szCmd[80];
+	RcCampaign_Apply();
+	if ( RcCampaign_Key()[0] )
+		_snprintf( szCmd, sizeof( szCmd ) - 1, "cofload %i %s", slot, RcCampaign_Key() );
+	else
+		_snprintf( szCmd, sizeof( szCmd ) - 1, "cofload %i", slot );
+	szCmd[sizeof( szCmd ) - 1] = 0;
+	gEngfuncs.pfnServerCmd( szCmd );
+}
 
 extern int iMenuMode_guess;
 
@@ -197,7 +228,7 @@ void CSaveLoad::ActionSignal( int cmd )
 		{
 			if ( m_iMode_guess )
 			{
-				byte *pFile = gEngfuncs.COM_LoadFile( "SAVE/saveinfo1.cof", 5, NULL );
+				byte *pFile = RcLoadSaveInfo( 1 );	// ReCoF (B575)
 
 				if ( pFile )
 				{
@@ -209,7 +240,7 @@ void CSaveLoad::ActionSignal( int cmd )
 						IrrKlangStop_guess( 0 );
 
 					gEngfuncs.COM_FreeFile( pFile );
-					gEngfuncs.pfnServerCmd( "cofload 1" );
+					RcCofLoad( 1 );	// ReCoF (B575)
 				}
 			}
 			else
@@ -222,7 +253,7 @@ void CSaveLoad::ActionSignal( int cmd )
 				gHUD.m_iSaveHackSlot_guess = 1;
 				gHUD.m_bSaveHack_guess = true;
 
-				WriteSaveInfo_guess( "saveinfo1.cof" );
+				WriteSaveInfo_guess( RcSaveInfoName( 1 ) );	// ReCoF (B575)
 			}
 		}
 
@@ -233,7 +264,7 @@ void CSaveLoad::ActionSignal( int cmd )
 		{
 			if ( m_iMode_guess )
 			{
-				byte *pFile = gEngfuncs.COM_LoadFile( "SAVE/saveinfo2.cof", 5, NULL );
+				byte *pFile = RcLoadSaveInfo( 2 );	// ReCoF (B575)
 
 				if ( pFile )
 				{
@@ -245,7 +276,7 @@ void CSaveLoad::ActionSignal( int cmd )
 						IrrKlangStop_guess( 0 );
 
 					gEngfuncs.COM_FreeFile( pFile );
-					gEngfuncs.pfnServerCmd( "cofload 2" );
+					RcCofLoad( 2 );	// ReCoF (B575)
 				}
 			}
 			else
@@ -258,7 +289,7 @@ void CSaveLoad::ActionSignal( int cmd )
 				gHUD.m_iSaveHackSlot_guess = 2;
 				gHUD.m_bSaveHack_guess = true;
 
-				WriteSaveInfo_guess( "saveinfo2.cof" );
+				WriteSaveInfo_guess( RcSaveInfoName( 2 ) );	// ReCoF (B575)
 			}
 		}
 
@@ -269,7 +300,7 @@ void CSaveLoad::ActionSignal( int cmd )
 		{
 			if ( m_iMode_guess )
 			{
-				byte *pFile = gEngfuncs.COM_LoadFile( "SAVE/saveinfo3.cof", 5, NULL );
+				byte *pFile = RcLoadSaveInfo( 3 );	// ReCoF (B575)
 
 				if ( pFile )
 				{
@@ -281,7 +312,7 @@ void CSaveLoad::ActionSignal( int cmd )
 						IrrKlangStop_guess( 0 );
 
 					gEngfuncs.COM_FreeFile( pFile );
-					gEngfuncs.pfnServerCmd( "cofload 3" );
+					RcCofLoad( 3 );	// ReCoF (B575)
 				}
 			}
 			else
@@ -294,7 +325,7 @@ void CSaveLoad::ActionSignal( int cmd )
 				gHUD.m_iSaveHackSlot_guess = 3;
 				gHUD.m_bSaveHack_guess = true;
 
-				WriteSaveInfo_guess( "saveinfo3.cof" );
+				WriteSaveInfo_guess( RcSaveInfoName( 3 ) );	// ReCoF (B575)
 			}
 		}
 
@@ -305,7 +336,7 @@ void CSaveLoad::ActionSignal( int cmd )
 		{
 			if ( m_iMode_guess )
 			{
-				byte *pFile = gEngfuncs.COM_LoadFile( "SAVE/saveinfo4.cof", 5, NULL );
+				byte *pFile = RcLoadSaveInfo( 4 );	// ReCoF (B575)
 
 				if ( pFile )
 				{
@@ -317,7 +348,7 @@ void CSaveLoad::ActionSignal( int cmd )
 						IrrKlangStop_guess( 0 );
 
 					gEngfuncs.COM_FreeFile( pFile );
-					gEngfuncs.pfnServerCmd( "cofload 4" );
+					RcCofLoad( 4 );	// ReCoF (B575)
 				}
 			}
 			else
@@ -330,7 +361,7 @@ void CSaveLoad::ActionSignal( int cmd )
 				gHUD.m_iSaveHackSlot_guess = 4;
 				gHUD.m_bSaveHack_guess = true;
 
-				WriteSaveInfo_guess( "saveinfo4.cof" );
+				WriteSaveInfo_guess( RcSaveInfoName( 4 ) );	// ReCoF (B575)
 			}
 		}
 
@@ -341,7 +372,7 @@ void CSaveLoad::ActionSignal( int cmd )
 		{
 			if ( m_iMode_guess )
 			{
-				byte *pFile = gEngfuncs.COM_LoadFile( "SAVE/saveinfo5.cof", 5, NULL );
+				byte *pFile = RcLoadSaveInfo( 5 );	// ReCoF (B575)
 
 				if ( pFile )
 				{
@@ -353,7 +384,7 @@ void CSaveLoad::ActionSignal( int cmd )
 						IrrKlangStop_guess( 0 );
 
 					gEngfuncs.COM_FreeFile( pFile );
-					gEngfuncs.pfnServerCmd( "cofload 5" );
+					RcCofLoad( 5 );	// ReCoF (B575)
 				}
 			}
 			else
@@ -366,7 +397,7 @@ void CSaveLoad::ActionSignal( int cmd )
 				gHUD.m_iSaveHackSlot_guess = 5;
 				gHUD.m_bSaveHack_guess = true;
 
-				WriteSaveInfo_guess( "saveinfo5.cof" );
+				WriteSaveInfo_guess( RcSaveInfoName( 5 ) );	// ReCoF (B575)
 			}
 		}
 
@@ -386,6 +417,7 @@ int MsgSaveLoad_guess( const char *pszName, int iSize, void *pbuf )
 
 	if ( gViewPort->m_pSaveLoad_guess )
 	{
+		RcCampaign_PickRunning();	// ReCoF (B575): a save point and the load menu show the running campaign's slots
 		gViewPort->m_pSaveLoad_guess->m_pSlot1Button_guess->cursorExited();
 		gViewPort->m_pSaveLoad_guess->m_pSlot2Button_guess->cursorExited();
 		gViewPort->m_pSaveLoad_guess->m_pSlot3Button_guess->cursorExited();
@@ -443,7 +475,9 @@ void CSaveLoad::ReadSlot_guess( int slot )
 
 	strcpy( szPath, gEngfuncs.pfnGetGameDirectory() );
 	strcat( szPath, "/SAVE/" );
-	sprintf( szPath, "%ssaveinfo%i.cof", szPath, slot );
+	char szInfo[64];
+	RcCampaign_InfoName( slot, szInfo, sizeof( szInfo ) );	// ReCoF (B575): the picked campaign's slots
+	strcat( szPath, szInfo );
 
 	std::ifstream file( szPath );
 	std::string line;

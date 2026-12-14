@@ -2311,23 +2311,19 @@ void ClientCommand( edict_t *pEntity )
 		{
 			int number = atoi( CMD_ARGV(1) );
 
-			switch ( number )
+			// ReCoF (B575): a custom campaign has its own slots: cofload <slot> <campaign key> loads <key>_cofsave<slot>
+			const char *pszKey = CMD_ARGC() > 2 ? CMD_ARGV(2) : "";
+			int nKey = strlen( pszKey );
+
+			if ( number >= 1 && number <= 5 && nKey < 32 && (int)strspn( pszKey, "abcdefghijklmnopqrstuvwxyz0123456789_" ) == nKey )
 			{
-			case 1:
-				SERVER_COMMAND( "load cofsave1\n" );
-				break;
-			case 2:
-				SERVER_COMMAND( "load cofsave2\n" );
-				break;
-			case 3:
-				SERVER_COMMAND( "load cofsave3\n" );
-				break;
-			case 4:
-				SERVER_COMMAND( "load cofsave4\n" );
-				break;
-			case 5:
-				SERVER_COMMAND( "load cofsave5\n" );
-				break;
+				char szCommand[64];
+
+				if ( nKey )
+					sprintf( szCommand, "load %s_cofsave%i\n", pszKey, number );
+				else
+					sprintf( szCommand, "load cofsave%i\n", number );
+				SERVER_COMMAND( szCommand );
 			}
 		}
 	}

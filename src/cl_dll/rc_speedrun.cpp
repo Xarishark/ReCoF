@@ -1,7 +1,20 @@
-// ReCoF speedrun HUD: RebuiltSimon's information panel and HUD numbers, and an in-game run timer
+// ReCoF speedrun HUD and aids: RebuiltSimon's information panel, HUD numbers, jump speed, ducktap and autojump,
+// and an in-game run timer
 //
-// RebuiltSimon, the Cry of Fear speedrun tool, is GPL 3, so nothing here comes from its source: the panel, the
-// numbers and their cvars are made again from what it shows, with rc_ names (B310, B311). The run timer (B312)
+// Copyright (C) 2025-2026 cd_n0 (RebuiltSimon, https://github.com/cd-n0/RebuiltSimon)
+// Copyright (C) 2026 caixax (ReCoF)
+//
+// This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+// Public License as published by the Free Software Foundation, version 3 of the License. This program is
+// distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You
+// should have received a copy of it with this program (LICENSES/GPL-3.0.txt); if not, see
+// <https://www.gnu.org/licenses/>.
+//
+// The information panel, the HUD numbers and the jump speed (B310, B311), +rc_ducktap and rc_autojump were
+// written from RebuiltSimon's source (Features/Visual/info.c and hud.c, Features/Movement/ducktap.c and
+// autojump.c, SDK/Helpers/SpriteUtils/sprite_utils.c) and follow it closely, with rc_ names. RebuiltSimon is under
+// the GNU General Public License version 3, and so is this whole file, as cd_n0 asked. The run timer (B312)
 // counts the time the LiveSplit script cryoffear.asl counts, from the same values: real time, without pauses,
 // loads, menus and the cutscenes that take the control away. rc_timer_start, rc_timer_stop and rc_timer_reset
 // work it by hand as BunnymodXT's bxt_timer_* do, and the ReCoF autosplitter for LiveSplit (B313) reads it
@@ -41,6 +54,7 @@ static cvar_t	*rc_hud_stamina;
 static cvar_t	*rc_hud_stamina_pos;
 static cvar_t	*rc_hud_centered;
 static vec3_t	s_vecLastVelocity;	// the velocity of the frame before
+static int		s_bDucktapReleased;	// +rc_ducktap released duck on the frame before
 static int		s_iJumpSpeed;		// the speed at the last takeoff
 
 // the information panel (B310)
@@ -639,6 +653,42 @@ static void RcDrawHudNumbers( void )
 	{
 		RcParsePos( rc_hud_stamina_pos, 0.07f, 0.73f, &x, &y );
 		RcDrawNumber( RcStamina(), x, y, color );
+	}
+}
+
+//-----------------------------------------------------------------------------
+// +rc_ducktap and rc_autojump (RebuiltSimon's ducktap.c and autojump.c), at the end of CL_CreateMove through
+// RcClient_CreateMove: they work on the buttons of the command. With bJumpPriority (rc_jump_priority), holding
+// jump pauses +rc_ducktap; with bDucktapPriority (rc_ducktap_priority), holding +rc_ducktap pauses rc_autojump
+//-----------------------------------------------------------------------------
+void RcSpeedrun_CreateMove( usercmd_t *cmd, bool bDucktapHeld, bool bAutojump, bool bDucktapPriority, bool bJumpPriority )
+{
+	if ( !pmove )
+		return;
+
+	int bOnGround = pmove->onground != -1;
+	int bDucktap = bDucktapHeld && !( bJumpPriority && ( cmd->buttons & IN_JUMP ) );
+
+	if ( bDucktap )
+	{
+		// press duck for one frame on the ground, release it on the next, so each landing ducktaps
+		if ( pmove->movetype == MOVETYPE_WALK && bOnGround && s_bDucktapReleased )
+		{
+			cmd->buttons |= IN_DUCK;
+			s_bDucktapReleased = 0;
+		}
+		else
+		{
+			cmd->buttons &= ~IN_DUCK;
+			s_bDucktapReleased = 1;
+		}
+	}
+
+	// release jump in the air, so holding it jumps again on landing
+	if ( bAutojump && pmove->movetype == MOVETYPE_WALK && !( bDucktapPriority && bDucktap ) )
+	{
+		if ( !bOnGround && pmove->waterlevel <= 1 )
+			cmd->buttons &= ~IN_JUMP;
 	}
 }
 

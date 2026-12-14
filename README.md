@@ -110,7 +110,7 @@ The decompilation's own notes (how each compiler was identified, the source work
 - **Team Psykskallar** made Cry of Fear. ReCoF fixes and extends their game and ships none of its assets.
 - **Valve** made the GoldSrc engine and the Half-Life SDK that Cry of Fear is built on.
 - **BUzer** wrote the Paranoia renderer that Cry of Fear's client and OpenGL wrapper come from.
-- **cd_n0** made RebuiltSimon. ReCoF's information panel, HUD numbers, ducktap and autojump aids and other speedrun options are rebuilt from what it shows and does; none of its code is used.
+- **cd_n0** made RebuiltSimon. ReCoF's information panel, HUD numbers, jump speed, ducktap and autojump were written from its source and follow it closely, so that code ([src/cl_dll/rc_speedrun.cpp](src/cl_dll/rc_speedrun.cpp)) stays under the GNU GPL 3, as cd_n0 asked.
 - **YaLTeR** made BunnymodXT, whose practice commands, crosshair, timer and ideas ReCoF follows, and the fork of discord-rpc that ReCoF's Discord status uses.
 - **IlyaTsyganov** wrote the Cry of Fear LiveSplit script, whose timing rules ReCoF's run timer follows.
 - **Discord** made discord-rpc, and **Tencent and Milo Yip** made RapidJSON; both are MIT and come in as submodules.
@@ -118,7 +118,7 @@ The decompilation's own notes (how each compiler was identified, the source work
 
 ## License
 
-See [LICENSE](LICENSE), which keeps DeCoF's terms and adds ReCoF's own code. In short: the code written for ReCoF (the `rc_` files, the options and server list pages, and every change ReCoF made to the game's code) and the tools and documentation are under the MIT License. Code derived from the Half-Life SDK stays under the [Half-Life 1 SDK License](LICENSES/Half-Life-1-SDK.txt) (free distribution only), and code derived from Paranoia under Paranoia's terms. The code reconstructed from the Cry of Fear binaries belongs to its original authors, and no rights over it are granted.
+See [LICENSE](LICENSE), which keeps DeCoF's terms and adds ReCoF's own code. In short: the code written for ReCoF (the `rc_` files, the options and server list pages, and every change ReCoF made to the game's code) and the tools and documentation are under the MIT License. The speedrun aids that come from RebuiltSimon ([src/cl_dll/rc_speedrun.cpp](src/cl_dll/rc_speedrun.cpp)) are under the [GNU GPL 3](LICENSES/GPL-3.0.txt). Code derived from the Half-Life SDK stays under the [Half-Life 1 SDK License](LICENSES/Half-Life-1-SDK.txt) (free distribution only), and code derived from Paranoia under Paranoia's terms. The code reconstructed from the Cry of Fear binaries belongs to its original authors, and no rights over it are granted.
 
 If you use ReCoF or DeCoF in your own project, a fork or a mod, please credit them: name ReCoF and DeCoF by caixax and link to https://github.com/caixax/ReCoF in your README or credits. The MIT parts already require that the copyright notice and the license text stay with every copy.
 

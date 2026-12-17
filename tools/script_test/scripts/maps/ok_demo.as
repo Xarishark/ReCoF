@@ -10,7 +10,7 @@ int g_Seconds;
 void OnPrecache()
 {
     PrecacheEntity("monster_generic");
-    if (FindByClass("func_button") !is null)    // the real map: something worth fighting
+    if (Game::MapName() == "c_rctest1")    // the real map: something worth fighting
         PrecacheEntity("monster_slower");
 }
 
@@ -52,7 +52,7 @@ void OnUse(Player@ player, Entity@ used)
     Print("demo: used " + used.classname + " " + used.name);
 }
 
-// the trigger_script the test map's button fires
+// the trigger_script the door opposite the locked one fires, in the corridor after the first door (make_campaign.py)
 void Lever(Player@ who)
 {
     int n = Store::GetInt("button") + 1;
@@ -62,15 +62,15 @@ void Lever(Player@ who)
     if (n % 3 != 0)
         return;
     ShakeScreen(GetPlayer().origin, 8, 60, 1.5, 1000);
-    Entity@ start = FindByClass("info_player_start");
-    string kind = start is null ? "monster_generic" : "monster_slower";
-    Vector place = start is null ? Vector(0, 0, 0) : start.origin;
-    Entity@ m = CreateEntity(kind, place);
+    bool real = Game::MapName() == "c_rctest1";
+    string kind = real ? "monster_slower" : "monster_generic";
+    Vector place = real ? Vector(-150, 620, 12) : Vector(0, 0, 0);    // the far end of the corridor
+    Entity@ m = CreateEntity(kind, place, Vector(0, 270, 0));
     m.SetKey("targetname", "demo_monster");
-    if (start !is null)
+    if (real)
         m.Spawn();
     Print("demo: monster made");
-    if (start is null)
+    if (!real)
         FindByName("beast").Damage(100, who);
 }
 

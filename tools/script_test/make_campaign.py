@@ -4,7 +4,8 @@ Usage:
   python tools/script_test/make_campaign.py [<game folder>]     default: dist
 
 Its two maps are Cry of Fear's own SDK maps (c_sdkmap1, c_sdkmap2), copied from that game folder under other names, with a
-trigger_script on the button. Nothing of the game is in the repository.
+trigger_script. The door that never opens in c_sdkmap1's corridor, opposite the one that asks for an ending, becomes the
+button that fires it. Nothing of the game is in the repository.
 """
 import os
 import shutil
@@ -14,7 +15,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 MAPS = [(b"c_sdkmap1", b"c_rctest1"), (b"c_sdkmap2", b"c_rctest2")]
-EXTRA = b'{\n"classname" "trigger_script"\n"targetname" "clothes"\n"function" "Lever"\n"origin" "0 0 0"\n}\n'
+BUTTON = b'{\n"classname" "func_button"\n"model" "*7"\n"target" "lever"\n"spawnflags" "1"\n"wait" "1"\n}'
+EXTRA = b'{\n"classname" "trigger_script"\n"targetname" "lever"\n"function" "Lever"\n"origin" "0 0 0"\n}\n'
 
 
 def main():
@@ -29,7 +31,10 @@ def main():
         for a, b in MAPS:
             text = text.replace(b'"' + a + b'"', b'"' + b + b'"')
         if old == MAPS[0][0]:
-            text += EXTRA
+            at = text.index(b'"model" "*7"')
+            start, end = text.rindex(b"{", 0, at), text.index(b"}", at) + 1
+            assert b'"inter_door"' in text[start:end]
+            text = text[:start] + BUTTON + text[end:] + EXTRA
         while len(data) % 4:
             data.append(0)
         struct.pack_into("<ii", data, 4, len(data), len(text) + 1)

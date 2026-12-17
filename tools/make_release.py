@@ -155,6 +155,14 @@ NEW CONSOLE OPTIONS (default in brackets)
   rc_require_recof [1]     a multiplayer game takes ReCoF players only (0 = anyone)
   rc_omgbruh_sound [0]     1 = your weapon sounds keep the same pitch at every shot
                            (for replacement sounds such as the 1.5 gun sounds)
+  getpos                   prints the map, your position and what is under the
+                           crosshair, to tell someone where something is (no cheats)
+  rc_map_commands [1]      0 = maps and campaigns may run any console command; 1 =
+                           only the ones the game needs
+  rc_coop_unlag [1]        story co-op: a guest's shots count where he sees the
+                           monsters (the host's setting)
+  rc_script_check <folder> checks the scripts of a custom campaign; the guide is
+                           docs/scripting.md of the ReCoF repository
   rc_ch_set_health, rc_ch_set_pos, rc_ch_set_pos_offset, rc_ch_get_pos, rc_ch_set_vel,
   rc_ch_set_vel_angles, rc_set_angles
                            BunnymodXT's practice commands (sv_cheats 1)

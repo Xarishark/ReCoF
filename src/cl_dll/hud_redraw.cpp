@@ -395,7 +395,23 @@ int CHud :: Redraw( float flTime, int intermission )
 	// ReCoF (B571): the fast forward of a scene the map keeps from the skip (hl.dll rc_cheats.cpp, host_framerate 0.1,
 	// which Enter starts) shows the skip's black screen too
 	float flRcSkipRate = CVAR_GET_FLOAT( "host_framerate" );
-	if ( IsViewEntityActive_guess() && ( flRcSkipRate == iSkipSceneFramerate_guess || flRcSkipRate == 0.1f ) )
+	bool bRcSkipScreen = flRcSkipRate == iSkipSceneFramerate_guess || flRcSkipRate == 0.1f;
+
+	// ReCoF story co-op (B597): the server says when the group's skip runs (hl.dll rc_coop.cpp, physinfo "rck");
+	// host_framerate does nothing in multiplayer and stayed at the skip's value when one scene ran into the next
+	const char *pszRcCoop = gEngfuncs.PhysInfo_ValueForKey( "rcc" );
+	if ( pszRcCoop && pszRcCoop[0] == '1' )
+	{
+		static int s_iRcSkipLeft;
+		const char *pszRcSkip = gEngfuncs.PhysInfo_ValueForKey( "rck" );
+		bRcSkipScreen = pszRcSkip && pszRcSkip[0] == '1';
+		if ( bRcSkipScreen || flRcSkipRate != iSkipSceneFramerate_guess )
+			s_iRcSkipLeft = 0;
+		else if ( ++s_iRcSkipLeft > 50 )	// not at once: the skip's message may come before its physinfo
+			gEngfuncs.Cvar_SetValue( "host_framerate", 0 );
+	}
+
+	if ( IsViewEntityActive_guess() && bRcSkipScreen )
 	{
 		if ( gViewPort->m_pCutsceneSkip_guess && !gViewPort->m_pCutsceneSkip_guess->isVisible() )
 			gViewPort->m_pCutsceneSkip_guess->setVisible( true );

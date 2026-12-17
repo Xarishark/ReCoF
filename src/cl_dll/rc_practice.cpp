@@ -142,6 +142,7 @@ static void RcGetPos_f( void )
 
 	vec3_t angles;
 	gEngfuncs.GetViewAngles( (float *)angles );
+	angles.y -= 360 * floor( angles.y / 360 );	// the mouse adds up whole turns
 
 	gEngfuncs.Con_Printf( "map %s\n", szMap );
 	gEngfuncs.Con_Printf( "pos %.3f %.3f %.3f  angles %.2f %.2f\n", s_vecPlayer.x, s_vecPlayer.y, s_vecPlayer.z, angles.x, angles.y );

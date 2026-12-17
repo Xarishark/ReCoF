@@ -26,7 +26,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 
 | Binary | crash | save | gameplay | performance | visual | audio | cosmetic | latent | total |
 |---|---|---|---|---|---|---|---|---|---|
-| hl.dll | 12 | 4 | 70 | 13 | 11 | 13 | 8 | 42 | 173 |
+| hl.dll | 12 | 4 | 71 | 13 | 11 | 13 | 8 | 42 | 174 |
 | client.dll | 8 | 1 | 16 | 56 | 29 | 4 | 21 | 18 | 153 |
 | hw.dll | 4 | 3 | 11 | 23 | 5 | 3 | 9 | 32 | 90 |
 | GameUI.dll | 0 | 0 | 1 | 1 | 0 | 0 | 9 | 5 | 16 |
@@ -34,7 +34,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | cof.exe | 2 | 0 | 0 | 1 | 2 | 0 | 0 | 2 | 7 |
 | CoFLaunchApp.exe | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 4 |
 | unknown | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 |
-| all issues | 26 | 7 | 88 | 82 | 45 | 18 | 35 | 94 | 395 |
+| all issues | 26 | 7 | 89 | 82 | 45 | 18 | 35 | 94 | 396 |
 
 ## User reports
 
@@ -529,6 +529,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | B585 | client.dll | src/cl_dll/rc_client.cpp (RcViewmodelFovBegin) | With rc_viewmodel_fov set, the rifle's scope no longer covers the screen: it is drawn small in the middle of the zoomed view. | rc_viewmodel_fov 90, then look through the rifle's scope. | The scope is a view model (models/weapons/rifle/v_rifle_scope.mdl, CoF_Rifle.cpp) and rc_viewmodel_fov replaces the field of view of every view model. Also reported to cof-enhanced. | visual | no | Done: the scope's model keeps the view's field of view. Test: the repro fills the screen as with rc_viewmodel_fov 0. | test |
 | B586 | client.dll | src/cl_dll/gl_sky.cpp (CheckSky, RcSkySame) | When one face of a map's sky is missing, every later map of the session has no sky either. With campaign folders (B574), a campaign whose sky has the same name as the one loaded before it shows the old one. | Load a map whose sky has no gfx/env files, then a map of the story with a sky. | CheckSky sets gl_customsky 0 on the first face that does not load, and nothing sets it back; it also keeps the loaded sky by its name alone. The first part is retail's; also reported to cof-enhanced. | visual | no | Done: a sky that does not load is left out until another one is asked for, gl_customsky stays as the player set it, and the sky is told apart by the campaign folder too. Test: the repro shows the second map's sky. | test |
 | B587 | hl.dll | src/dlls/triggers.cpp (CEnvCustomize::Affect), src/dlls/multiplay_gamerules.cpp (the visibility pass when a player comes in) | Cry of Fear's own co-op (cof_campaign_01, cof_manhunt_campaign): a player who joins after the intro brings back the police figures of its scene, standing still beside the players for the rest of the map. | Host the co-op campaign, let the intro end, then let another player join. | The maps hide the four env_model figures with an env_customize 10 s into the intro; every join runs CEnvModel::VisibilityCheck, which shows each figure whose player is in the game. Read in the code and the maps' entities; retail's code too. | visual | no | Done: a figure that env_customize hid is left alone by the join's pass; env_customize can still show it again. Test: the repro keeps them hidden. | test |
+| B588 | hl.dll | src/dlls/player.cpp (CBasePlayer::SelectItem, InventoryEquip) | Co-op: a player who is down, or still getting up from a revive, can switch weapons and items: the weapon in hand is holstered and the next one waits to be drawn while the revive deploys the old one again. | Be revived by a teammate and press a quick slot key during the get-up animation. | Neither function tests that the player is alive, and MultiplayerPlayerDeathThink deploys m_pActiveItem when the get-up ends. CryOfFear-Coop-Mods' notes tell of a game closing there with a bot; no cause for a crash was found in this code, so this only takes the situation away. | gameplay | no | Done: in multiplayer both do nothing until the player is up; single player is unchanged. Test: the repro keeps the weapon in hand, and the keys work again once he stands. | test |
 
 ## hw.dll
 

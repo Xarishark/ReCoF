@@ -27,14 +27,14 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | Binary | crash | save | gameplay | performance | visual | audio | cosmetic | latent | total |
 |---|---|---|---|---|---|---|---|---|---|
 | hl.dll | 12 | 4 | 70 | 13 | 10 | 13 | 8 | 42 | 172 |
-| client.dll | 8 | 1 | 16 | 56 | 28 | 4 | 21 | 18 | 152 |
+| client.dll | 8 | 1 | 16 | 56 | 29 | 4 | 21 | 18 | 153 |
 | hw.dll | 4 | 3 | 11 | 23 | 5 | 3 | 9 | 32 | 90 |
 | GameUI.dll | 0 | 0 | 1 | 1 | 0 | 0 | 9 | 5 | 16 |
 | opengl32.dll | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 2 |
 | cof.exe | 2 | 0 | 0 | 1 | 2 | 0 | 0 | 2 | 7 |
 | CoFLaunchApp.exe | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 4 |
 | unknown | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 |
-| all issues | 26 | 7 | 88 | 82 | 43 | 18 | 35 | 94 | 393 |
+| all issues | 26 | 7 | 88 | 82 | 44 | 18 | 35 | 94 | 394 |
 
 ## User reports
 
@@ -527,6 +527,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | B583 | hl.dll | src/dlls/rc_coop.cpp (RcCoopUnlagRecord, RcCoop_UnlagBegin, RcCoop_UnlagEnd), src/dlls/player.cpp (CBasePlayer::PostThink), docs/coop.md | Story co-op: a guest's shots and blows at a moving monster miss unless he aims ahead of it, by his ping and the 0.1 s its model takes to glide from one step to the next. The host does not have the problem. | As a guest with 80 ms of ping or more, shoot at the middle of a monster that walks across the view. | hw.dll's SV_SetupMove moves only the clients' players back to what the shooter saw; monsters move by their thinks every 0.1 s and are never moved back. | gameplay | no | Done: in story co-op hl.dll keeps the last second of each living monster's steps, and runs a guest's weapon code with the monsters at the place he saw them (ping up to 400 ms plus 0.1 s, between two steps as the model glides); they go back right after it, with any push they got. Moves of more than 96 units (scripts, teleports) are not undone. The host and single player are unchanged; rc_coop_unlag 0 turns it off. Test: the repro hits. | test |
 | B584 | hl.dll | src/dlls/rc_coop.cpp (CHalfLifeStoryCoop::Think), src/dlls/gamerules.h | Story co-op: a player who dies with the flashlight attached to his Glock comes back with the Glock but without the light, and the light is gone from his inventory too. | Story co-op: attach the flashlight to the Glock, die, come back. | The things a dead player gets back are kept by class name, clip and ammo (G12, B478); CGlock's m_bTaclight is not among them, and attaching the light takes it out of the inventory. Saves and level changes keep it (the weapon's save fields). | gameplay | no | Done: whether the Glock had its light is kept too and given back with it; the weapon's next frame shows it. Test: the repro keeps the light. | test |
 | B585 | client.dll | src/cl_dll/rc_client.cpp (RcViewmodelFovBegin) | With rc_viewmodel_fov set, the rifle's scope no longer covers the screen: it is drawn small in the middle of the zoomed view. | rc_viewmodel_fov 90, then look through the rifle's scope. | The scope is a view model (models/weapons/rifle/v_rifle_scope.mdl, CoF_Rifle.cpp) and rc_viewmodel_fov replaces the field of view of every view model. Also reported to cof-enhanced. | visual | no | Done: the scope's model keeps the view's field of view. Test: the repro fills the screen as with rc_viewmodel_fov 0. | test |
+| B586 | client.dll | src/cl_dll/gl_sky.cpp (CheckSky, RcSkySame) | When one face of a map's sky is missing, every later map of the session has no sky either. With campaign folders (B574), a campaign whose sky has the same name as the one loaded before it shows the old one. | Load a map whose sky has no gfx/env files, then a map of the story with a sky. | CheckSky sets gl_customsky 0 on the first face that does not load, and nothing sets it back; it also keeps the loaded sky by its name alone. The first part is retail's; also reported to cof-enhanced. | visual | no | Done: a sky that does not load is left out until another one is asked for, gl_customsky stays as the player set it, and the sky is told apart by the campaign folder too. Test: the repro shows the second map's sky. | test |
 
 ## hw.dll
 

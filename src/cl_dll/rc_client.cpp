@@ -936,6 +936,8 @@ void RcClient_Init( void )
 	RcPractice_Init();	// rc_practice.cpp (B317): wallhack, novis, disable_vgui
 	RcPrefetch_Start();	// B363: the files the HUD reads during play, once in the background
 	RcMusic_Init();		// mp3.cpp (B364): rc_music_thread
+	void RcUiFontGuard( void );
+	RcUiFontGuard();	// rc_ui.cpp (B579): letters above 127 in the menus' texts
 	// story co-op on the next map with more than one slot (hl.dll reads it by name; registered here too so that
 	// +rc_coop 1 on the command line works before the first map loads hl.dll)
 	gEngfuncs.pfnRegisterVariable( "rc_coop", "0", 0 );

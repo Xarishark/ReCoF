@@ -473,6 +473,26 @@ bool RcLobby_Owner( void )
 	return s_ulLobby && RcLobbyOwner() == RcSelf();
 }
 
+// B579: Steam's names are UTF-8, the VGUI1 fonts have the 256 characters of Windows-1252: each letter becomes that
+// one, or the nearest (L for the Polish L with a stroke), or a question mark; a name with no letter left is "Player"
+static void RcSteamName( const char *pszSteam, char *pszOut, int size )
+{
+	wchar_t wide[160];
+	pszOut[0] = 0;
+	if ( pszSteam && MultiByteToWideChar( CP_UTF8, 0, pszSteam, -1, wide, 160 ) > 0 )
+	{
+		wide[size - 1] = 0;	// one byte a character from here on
+		if ( !WideCharToMultiByte( 1252, 0, wide, -1, pszOut, size, "?", NULL ) )
+			pszOut[0] = 0;
+		pszOut[size - 1] = 0;
+	}
+	if ( !pszOut[strspn( pszOut, "? " )] )
+	{
+		strncpy( pszOut, "Player", size - 1 );
+		pszOut[size - 1] = 0;
+	}
+}
+
 int RcLobby_Members( char ( *pszNames )[48], bool *pbHost, bool *pbSelf, int max )
 {
 	if ( !s_ulLobby || !RcMM() )
@@ -486,8 +506,7 @@ int RcLobby_Members( char ( *pszNames )[48], bool *pbHost, bool *pbSelf, int max
 	{
 		CSteamID member = s_pMM->GetLobbyMemberByIndex( lobby, i );
 		const char *pszName = RcFriends() ? s_pFriends->GetFriendPersonaName( member ) : NULL;
-		strncpy( pszNames[i], pszName && pszName[0] ? pszName : "Player", 47 );
-		pszNames[i][47] = 0;
+		RcSteamName( pszName, pszNames[i], 48 );
 		pbHost[i] = member.ConvertToUint64() == owner;
 		pbSelf[i] = member.ConvertToUint64() == self;
 	}
@@ -886,7 +905,12 @@ void RcSteamNet_Status( RcSteamPrint_t pfnPrint )
 // rc_coop_invite: Steam's overlay picker that sends the connect value to the friends chosen (no lobby needed)
 const char *RcSteamNet_PersonaName( void )
 {
-	return RcFriends() ? s_pFriends->GetPersonaName() : NULL;
+	static char s_szName[48];	// B579: in the fonts' own letters
+	const char *pszName = RcFriends() ? s_pFriends->GetPersonaName() : NULL;
+	if ( !pszName || !pszName[0] )
+		return NULL;
+	RcSteamName( pszName, s_szName, sizeof( s_szName ) );
+	return s_szName;
 }
 
 // B562: the account playing, for the achievements' file (0 without Steam)

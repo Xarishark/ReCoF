@@ -1331,7 +1331,7 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 			if ( !pEntity )
 				continue;
 
-			if ( pEntity->pev->iuser1 > 0 && FClassnameIs( pEntity->edict(), "env_model" ) )
+			if ( pEntity->pev->iuser1 > 0 && pEntity->pev->iuser2 != 1 && FClassnameIs( pEntity->edict(), "env_model" ) )	// ReCoF (B587)
 			{
 				CEnvModel *pModelEnt = GetClassPtr( (CEnvModel *)pEntity->pev );
 

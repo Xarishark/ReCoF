@@ -26,7 +26,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 
 | Binary | crash | save | gameplay | performance | visual | audio | cosmetic | latent | total |
 |---|---|---|---|---|---|---|---|---|---|
-| hl.dll | 12 | 4 | 70 | 13 | 10 | 13 | 8 | 42 | 172 |
+| hl.dll | 12 | 4 | 70 | 13 | 11 | 13 | 8 | 42 | 173 |
 | client.dll | 8 | 1 | 16 | 56 | 29 | 4 | 21 | 18 | 153 |
 | hw.dll | 4 | 3 | 11 | 23 | 5 | 3 | 9 | 32 | 90 |
 | GameUI.dll | 0 | 0 | 1 | 1 | 0 | 0 | 9 | 5 | 16 |
@@ -34,7 +34,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | cof.exe | 2 | 0 | 0 | 1 | 2 | 0 | 0 | 2 | 7 |
 | CoFLaunchApp.exe | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 4 |
 | unknown | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 |
-| all issues | 26 | 7 | 88 | 82 | 44 | 18 | 35 | 94 | 394 |
+| all issues | 26 | 7 | 88 | 82 | 45 | 18 | 35 | 94 | 395 |
 
 ## User reports
 
@@ -528,6 +528,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | B584 | hl.dll | src/dlls/rc_coop.cpp (CHalfLifeStoryCoop::Think), src/dlls/gamerules.h | Story co-op: a player who dies with the flashlight attached to his Glock comes back with the Glock but without the light, and the light is gone from his inventory too. | Story co-op: attach the flashlight to the Glock, die, come back. | The things a dead player gets back are kept by class name, clip and ammo (G12, B478); CGlock's m_bTaclight is not among them, and attaching the light takes it out of the inventory. Saves and level changes keep it (the weapon's save fields). | gameplay | no | Done: whether the Glock had its light is kept too and given back with it; the weapon's next frame shows it. Test: the repro keeps the light. | test |
 | B585 | client.dll | src/cl_dll/rc_client.cpp (RcViewmodelFovBegin) | With rc_viewmodel_fov set, the rifle's scope no longer covers the screen: it is drawn small in the middle of the zoomed view. | rc_viewmodel_fov 90, then look through the rifle's scope. | The scope is a view model (models/weapons/rifle/v_rifle_scope.mdl, CoF_Rifle.cpp) and rc_viewmodel_fov replaces the field of view of every view model. Also reported to cof-enhanced. | visual | no | Done: the scope's model keeps the view's field of view. Test: the repro fills the screen as with rc_viewmodel_fov 0. | test |
 | B586 | client.dll | src/cl_dll/gl_sky.cpp (CheckSky, RcSkySame) | When one face of a map's sky is missing, every later map of the session has no sky either. With campaign folders (B574), a campaign whose sky has the same name as the one loaded before it shows the old one. | Load a map whose sky has no gfx/env files, then a map of the story with a sky. | CheckSky sets gl_customsky 0 on the first face that does not load, and nothing sets it back; it also keeps the loaded sky by its name alone. The first part is retail's; also reported to cof-enhanced. | visual | no | Done: a sky that does not load is left out until another one is asked for, gl_customsky stays as the player set it, and the sky is told apart by the campaign folder too. Test: the repro shows the second map's sky. | test |
+| B587 | hl.dll | src/dlls/triggers.cpp (CEnvCustomize::Affect), src/dlls/multiplay_gamerules.cpp (the visibility pass when a player comes in) | Cry of Fear's own co-op (cof_campaign_01, cof_manhunt_campaign): a player who joins after the intro brings back the police figures of its scene, standing still beside the players for the rest of the map. | Host the co-op campaign, let the intro end, then let another player join. | The maps hide the four env_model figures with an env_customize 10 s into the intro; every join runs CEnvModel::VisibilityCheck, which shows each figure whose player is in the game. Read in the code and the maps' entities; retail's code too. | visual | no | Done: a figure that env_customize hid is left alone by the join's pass; env_customize can still show it again. Test: the repro keeps them hidden. | test |
 
 ## hw.dll
 

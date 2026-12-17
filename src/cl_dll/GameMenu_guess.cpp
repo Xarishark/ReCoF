@@ -33,6 +33,8 @@ void RcAchMenu_Reset( void );
 void RcMainMenu_Create( CGameMenu *pMenu );	// ReCoF (B405), rc_mainmenu.cpp
 void RcMainMenu_Apply( bool bItems );
 void RcMainMenu_Solve( void );
+BitmapTGA *RcMenuLogo( const char *pszFile );	// ReCoF (B598)
+int RcMenuLogoTop( Image *pLogo );
 #include <windows.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -51,7 +53,7 @@ CGameMenu::CGameMenu() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	int logoX, logoY;
 	int i;
 
-	m_pLogoImage_guess = vgui_LoadTGA( "gfx/vgui/menu_logo.tga" );
+	m_pLogoImage_guess = RcMenuLogo( "gfx/vgui/menu_logo.tga" );	// ReCoF (B598): with RECOMPILED under it
 	if ( m_pLogoImage_guess )
 		m_pLogoImage_guess->setColor( Color( 255, 255, 255, 0 ) );
 	else
@@ -128,7 +130,7 @@ CGameMenu::CGameMenu() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	logoWide = RcMenuScaled( logoWide );
 	logoTall = RcMenuScaled( logoTall );
 	logoX = ScreenWidth / 2 - logoWide / 2;
-	logoY = ScreenHeight / 2 - logoTall * 3;
+	logoY = RcMenuLogoTop( m_pLogoImage_guess );	// ReCoF (B598)
 
 	m_pLogo_guess = new CRcImagePanel( m_pLogoImage_guess );
 	m_pLogo_guess->setParent( this );
@@ -780,7 +782,7 @@ void CGameMenu::ResetButtonPositions_guess()
 	m_pQuitButton_guess->setBounds( x, y - tall * 3, wide, tall );
 	logoWide = RcMenuScaled( logoWide );
 	logoTall = RcMenuScaled( logoTall );
-	m_pLogo_guess->setPos( ScreenWidth / 2 - logoWide / 2, ScreenHeight / 2 - logoTall * 3 );
+	m_pLogo_guess->setPos( ScreenWidth / 2 - logoWide / 2, RcMenuLogoTop( m_pLogoImage_guess ) );	// ReCoF (B598)
 	tsWide = RcMenuScaled( tsWide );
 	tsTall = RcMenuScaled( tsTall );
 	m_pLogoTS_guess->setPos( ScreenWidth - tsWide - 15, ScreenHeight - tsTall - 15 );

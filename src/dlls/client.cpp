@@ -2487,6 +2487,10 @@ int g_PrecacheCSWeapons;
 static int g_serveractive = 0;
 int g_serveractivevar = 0;
 
+extern void RcScript_LevelEnd( void );	// ReCoF (B593): campaign scripts (rc_script.cpp)
+extern void RcScript_LevelStart( edict_t *pEdicts, int nEdicts );
+extern void RcScript_Frame( void );
+
 void ServerDeactivate( void )
 {
 	// make sure they reinitialise the World in the next server
@@ -2504,6 +2508,7 @@ void ServerDeactivate( void )
 
 	// Peform any shutdown operations here...
 	//
+	RcScript_LevelEnd();	// ReCoF (B593)
 }
 
 void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
@@ -2539,6 +2544,8 @@ void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
 
 	// Link user messages here to make sure first client can get them...
 	LinkUserMessages();
+
+	RcScript_LevelStart( pEdictList, edictCount );	// ReCoF (B593)
 }
 
 // a cached version of gpGlobals->frametime. The engine sets frametime to 0 if the player is frozen... so we just cache it in prethink,
@@ -2623,6 +2630,7 @@ void StartFrame( void )
 
 //	CheckDesiredList(); //LRC
 	CheckAssistList(); //LRC
+	RcScript_Frame();	// ReCoF (B593)
 }
 
 

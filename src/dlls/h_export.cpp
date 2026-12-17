@@ -24,6 +24,7 @@
 #include "util.h"
 
 #include "cbase.h"
+#include "rc_script.h"
 
 // Holds engine functionality callbacks
 enginefuncs_t g_engfuncs;
@@ -40,13 +41,49 @@ static void RcChangeLevel( char *s1, char *s2 )
 		g_engfuncs.pfnServerPrint( "ReCoF: this map's level change has a name that is not a map or a landmark\n" );
 		return;
 	}
+	RcScript_LevelChange( s1 );	// B593
 	s_pfnRcChangeLevel( s1, s2 );
+}
+
+// ReCoF (B593): what each map precaches is noted, so that an entity a campaign's script makes cannot ask the engine for
+// something too late, which ends the game: it gets the error model or a silent sound instead. Without scripts every
+// call goes on as it is
+static int ( *s_pfnRcPrecacheModel )( char *s );
+static int ( *s_pfnRcPrecacheSound )( char *s );
+static int ( *s_pfnRcModelIndex )( const char *m );
+static char s_szRcErrorModel[] = "models/error.mdl";	// ClientPrecache and PF_setmodel count on it too
+
+static int RcPrecacheModel( char *s )
+{
+	if ( RcScript_LateAsset( s, false ) )
+		return s_pfnRcModelIndex( s_szRcErrorModel );
+	RcScript_NoteAsset( s, false );
+	return s_pfnRcPrecacheModel( s );
+}
+
+static int RcPrecacheSound( char *s )
+{
+	if ( RcScript_LateAsset( s, true ) )
+		return 0;
+	RcScript_NoteAsset( s, true );
+	return s_pfnRcPrecacheSound( s );
+}
+
+static int RcModelIndex( const char *m )
+{
+	return s_pfnRcModelIndex( RcScript_LateAsset( m, false ) ? s_szRcErrorModel : m );
 }
 
 static void RcWrapEngine( void )
 {
 	s_pfnRcChangeLevel = g_engfuncs.pfnChangeLevel;
 	g_engfuncs.pfnChangeLevel = RcChangeLevel;
+	s_pfnRcPrecacheModel = g_engfuncs.pfnPrecacheModel;
+	g_engfuncs.pfnPrecacheModel = RcPrecacheModel;
+	s_pfnRcPrecacheSound = g_engfuncs.pfnPrecacheSound;
+	g_engfuncs.pfnPrecacheSound = RcPrecacheSound;
+	s_pfnRcModelIndex = g_engfuncs.pfnModelIndex;
+	g_engfuncs.pfnModelIndex = RcModelIndex;
 }
 
 

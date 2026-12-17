@@ -9,6 +9,7 @@
 // cannot take once defined, so everything a unit may include comes before them
 #ifdef __cplusplus
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -22,6 +23,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <new>
 #include <queue>
 #include <set>
 #include <sstream>

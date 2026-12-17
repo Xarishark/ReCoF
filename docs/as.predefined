@@ -1,0 +1,227 @@
+// ReCoF script API 1, written by rc_script_api. For the editor only: the game does not read it.
+
+funcdef void TimerFunc();
+
+class array<T>
+{
+	T& opIndex(uint index);
+	const T& opIndex(uint index) const;
+	array<T>& opAssign(const array<T>&in);
+	void insertAt(uint index, const T&in value);
+	void insertAt(uint index, const array<T>&inout arr);
+	void insertLast(const T&in value);
+	void removeAt(uint index);
+	void removeLast();
+	void removeRange(uint start, uint count);
+	uint length() const;
+	void reserve(uint length);
+	void resize(uint length);
+	void sortAsc();
+	void sortAsc(uint startAt, uint count);
+	void sortDesc();
+	void sortDesc(uint startAt, uint count);
+	void reverse();
+	int find(const T&in value) const;
+	int find(uint startAt, const T&in value) const;
+	int findByRef(const T&in value) const;
+	int findByRef(uint startAt, const T&in value) const;
+	bool opEquals(const array<T>&in) const;
+	bool isEmpty() const;
+}
+
+class string
+{
+	string();
+	string(const string&in);
+	string& opAssign(const string&in);
+	string& opAddAssign(const string&in);
+	string& opAddAssign(int64);
+	string& opAddAssign(double);
+	string& opAddAssign(bool);
+	string opAdd(const string&in) const;
+	string opAdd(int64) const;
+	string opAdd(double) const;
+	string opAdd(bool) const;
+	string opAdd_r(int64) const;
+	string opAdd_r(double) const;
+	string opAdd_r(bool) const;
+	bool opEquals(const string&in) const;
+	int opCmp(const string&in) const;
+	uint8 opIndex(uint) const;
+	uint length() const;
+	bool isEmpty() const;
+	string substr(uint start, int count = -1) const;
+	int findFirst(const string&in what, uint start = 0) const;
+	int findLast(const string&in what) const;
+	string replace(const string&in from, const string&in to) const;
+	string toLower() const;
+	string toUpper() const;
+	string[]@ split(const string&in by) const;
+}
+
+class Vector
+{
+	Vector();
+	Vector(const Vector&in);
+	Vector(float x, float y, float z);
+	float x;
+	float y;
+	float z;
+	Vector& opAssign(const Vector&in);
+	Vector& opAddAssign(const Vector&in);
+	Vector& opSubAssign(const Vector&in);
+	Vector opAdd(const Vector&in) const;
+	Vector opSub(const Vector&in) const;
+	Vector opMul(float) const;
+	Vector opDiv(float) const;
+	Vector opNeg() const;
+	bool opEquals(const Vector&in) const;
+	float Length() const;
+	Vector Normalized() const;
+	float Dot(const Vector&in other) const;
+	string ToString() const;
+}
+
+class Entity
+{
+	Player@ opCast();
+	bool get_valid() const;
+	bool get_alive() const;
+	bool get_isPlayer() const;
+	bool get_isMonster() const;
+	string get_classname() const;
+	string get_name() const;
+	void set_name(const string&in);
+	Vector get_origin() const;
+	void set_origin(const Vector&in);
+	Vector get_center() const;
+	Vector get_angles() const;
+	void set_angles(const Vector&in);
+	Vector get_velocity() const;
+	void set_velocity(const Vector&in);
+	float get_health() const;
+	void set_health(float);
+	float get_maxHealth() const;
+	bool get_visible() const;
+	void set_visible(bool);
+	void Use(Entity@ activator = null);
+	void Damage(float amount, Entity@ attacker = null);
+	void Remove();
+	float Distance(Entity@ other) const;
+	bool CanSee(Entity@ other) const;
+	void PlaySound(const string&in file, float volume = 1, float attenuation = 0.8, int pitch = 100);
+	void SetModel(const string&in file);
+	string GetKey(const string&in key) const;
+	Entity@ SetKey(const string&in key, const string&in value);
+	Entity@ Spawn();
+}
+
+class Player
+{
+	Entity@ opImplCast();
+	bool get_valid() const;
+	bool get_alive() const;
+	bool get_isPlayer() const;
+	bool get_isMonster() const;
+	string get_classname() const;
+	string get_name() const;
+	void set_name(const string&in);
+	Vector get_origin() const;
+	void set_origin(const Vector&in);
+	Vector get_center() const;
+	Vector get_angles() const;
+	void set_angles(const Vector&in);
+	Vector get_velocity() const;
+	void set_velocity(const Vector&in);
+	float get_health() const;
+	void set_health(float);
+	float get_maxHealth() const;
+	bool get_visible() const;
+	void set_visible(bool);
+	void Use(Entity@ activator = null);
+	void Damage(float amount, Entity@ attacker = null);
+	void Remove();
+	float Distance(Entity@ other) const;
+	bool CanSee(Entity@ other) const;
+	void PlaySound(const string&in file, float volume = 1, float attenuation = 0.8, int pitch = 100);
+	void SetModel(const string&in file);
+	string GetKey(const string&in key) const;
+	int get_number() const;
+	bool Give(const string&in item);
+	bool Has(const string&in item) const;
+	bool Take(const string&in item);
+	void ShowText(const string&in text, float seconds = 4, float y = 0.7, const Vector&in color = Vector(220, 220, 220), float x = -1);
+	void ShowMessage(const string&in text);
+	void ShowHint(const string&in key);
+	void SetObjective(const string&in key);
+	void FadeOut(float seconds, const Vector&in color = Vector(0, 0, 0));
+	void FadeIn(float seconds, const Vector&in color = Vector(0, 0, 0));
+	void PlayMusic(const string&in file, bool loop = false, float fade = 1);
+	void StopMusic(float fade = 1);
+	void SetControl(bool on);
+}
+
+string join(const string[]&in parts, const string&in by);
+int parseInt(const string&in text);
+float parseFloat(const string&in text);
+string formatFloat(double value, int decimals = 2);
+float fpFromIEEE(uint);
+uint fpToIEEE(float);
+double fpFromIEEE(uint64);
+uint64 fpToIEEE(double);
+bool closeTo(float, float, float = 0.00001f);
+bool closeTo(double, double, double = 0.0000000001);
+float cos(float);
+float sin(float);
+float tan(float);
+float acos(float);
+float asin(float);
+float atan(float);
+float atan2(float, float);
+float cosh(float);
+float sinh(float);
+float tanh(float);
+float log(float);
+float log10(float);
+float pow(float, float);
+float sqrt(float);
+float ceil(float);
+float abs(float);
+float floor(float);
+float fraction(float);
+Entity@ FindByName(const string&in name, Entity@ after = null);
+Entity@ FindByClass(const string&in classname, Entity@ after = null);
+Entity@ FindInSphere(const Vector&in center, float radius, Entity@ after = null);
+Player@[]@ GetPlayers();
+Player@ GetPlayer();
+Player@ GetNearestPlayer(const Vector&in point);
+void FireTargets(const string&in name, Entity@ activator = null);
+Entity@ CreateEntity(const string&in classname, const Vector&in origin, const Vector&in angles = Vector(0, 0, 0));
+void ShakeScreen(const Vector&in center, float amplitude, float frequency, float seconds, float radius);
+void ShowTextAll(const string&in text, float seconds = 4, float y = 0.7, const Vector&in color = Vector(220, 220, 220), float x = -1);
+void ShowMessageAll(const string&in text);
+namespace Timer { int After(float seconds, TimerFunc@ func); }
+namespace Timer { int Every(float seconds, TimerFunc@ func); }
+namespace Timer { void Stop(int timer); }
+namespace Store { void SetInt(const string&in name, int value); }
+namespace Store { int GetInt(const string&in name, int missing = 0); }
+namespace Store { void SetFloat(const string&in name, float value); }
+namespace Store { float GetFloat(const string&in name, float missing = 0); }
+namespace Store { void SetBool(const string&in name, bool value); }
+namespace Store { bool GetBool(const string&in name, bool missing = false); }
+namespace Store { void SetText(const string&in name, const string&in value); }
+namespace Store { string GetText(const string&in name, const string&in missing = ""); }
+namespace Store { bool Has(const string&in name); }
+namespace Store { void Remove(const string&in name); }
+void PrecacheSound(const string&in file);
+void PrecacheModel(const string&in file);
+void PrecacheEntity(const string&in classname);
+namespace Game { string MapName(); }
+namespace Game { string Campaign(); }
+namespace Game { float Time(); }
+namespace Game { int Difficulty(); }
+namespace Game { bool IsCoop(); }
+namespace Game { void ChangeLevel(const string&in map, const string&in landmark = ""); }
+void Print(const string&in text);
+int Random(int from, int to);
+float RandomFloat(float from, float to);

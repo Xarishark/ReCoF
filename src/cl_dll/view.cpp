@@ -2138,6 +2138,7 @@ static int V_IsOwnView( struct ref_params_s *pparams )
 void DLLEXPORT V_CalcRefdef( struct ref_params_s *pparams )
 {
 	RcProfScope prof( RCP_VIEW );	// ReCoF
+	RcGetPos_View( pparams->simorg );	// ReCoF (B594)
 	int bFirstPass = !pparams->nextView;	// ReCoF (B315): the head shield's second pass is not a picture of its own
 	if ( bFirstPass )
 		RcProf_Count( RCC_PICTURES );	// ReCoF (B341)

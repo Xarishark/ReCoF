@@ -37,6 +37,9 @@ static bool s_bRcSkipVote[33];	// this player asked to skip the scene he is in
 // lobby when it starts or continues a game (client.dll rc_client.cpp), and the arrival hold puts it back to 0
 cvar_t	rc_coop_expect = { "rc_coop_expect", "0" };
 
+// B583: 1 puts the monsters back where a guest saw them while his weapon runs
+cvar_t	rc_coop_unlag = { "rc_coop_unlag", "1", FCVAR_SERVER };
+
 extern bool m_bSpawningSimon;	// multiplay_gamerules.cpp: the police co-op's hunting Simon
 
 static Vector RcCoopAnyFreeSpot( const Vector &vecBase, edict_t *pIgnore );
@@ -506,6 +509,7 @@ static void RcCoopSyncCodes( void );
 static void RcCoopSyncNightmare( void );	// B396
 static void RcCoopDoorWaitFrame( void );	// B550
 static void RcCoopCheckpoint( CHalfLifeStoryCoop *pRules, CBaseEntity *pEnt, const char *pszWhy );	// B578
+static void RcCoopUnlagRecord( void );	// B583
 static float s_flRcNextKeySync;
 
 void CHalfLifeStoryCoop::Think( void )
@@ -515,6 +519,7 @@ void CHalfLifeStoryCoop::Think( void )
 
 	CHalfLifeMultiplay::Think();
 
+	RcCoopUnlagRecord();	// B583
 	RcCoopHold();	// B472
 	RcDoor_Frame( false );	// B549: teammates going through a door alongside its user come out
 	RcCoopDoorWaitFrame();	// B550
@@ -1666,6 +1671,153 @@ CBaseEntity *RcCoop_NearestPlayer( CBaseEntity *pFrom, bool bVisible )
 	return pBest ? pBest : UTIL_FirstPlayer_rc();
 }
 
+// B583: the engine moves the other players back to where a shooter saw them (SV_SetupMove), never the monsters, so a
+// guest had to aim ahead of a walking monster by his ping plus the 0.1 s a monster's model takes to glide from one
+// step to the next. The places of every living monster over the last second or so are kept here, one for each step; a
+// guest's weapon code runs with the monsters put back by that time, and they go to where they were right after it.
+// The host of a listen server, its first player, plays as in single player
+#define RC_UNLAG_STEPS	24
+#define RC_UNLAG_MOVED	256
+struct RcSteps_s
+{
+	int		serial, n;			// n steps, the newest last
+	float	t[RC_UNLAG_STEPS];	// when it got there
+	Vector	o[RC_UNLAG_STEPS];
+};
+static RcSteps_s *s_pRcSteps;
+static int s_nRcSteps;
+
+static void RcStepAdd( RcSteps_s &s, float t, const Vector &o )
+{
+	if ( s.n >= 2 && s.t[s.n - 1] - s.t[s.n - 2] < 0.04 )
+		s.n--;	// one that moves every frame: a place each 0.04 s is enough
+	if ( s.n == RC_UNLAG_STEPS )
+	{
+		memmove( &s.t[0], &s.t[1], ( RC_UNLAG_STEPS - 1 ) * sizeof( s.t[0] ) );
+		memmove( &s.o[0], &s.o[1], ( RC_UNLAG_STEPS - 1 ) * sizeof( s.o[0] ) );
+		s.n--;
+	}
+	s.t[s.n] = t;
+	s.o[s.n] = o;
+	s.n++;
+}
+
+static bool RcUnlagMonster( edict_t *pEdict )
+{
+	return !pEdict->free && ( pEdict->v.flags & FL_MONSTER ) && !( pEdict->v.flags & FL_CLIENT ) && pEdict->v.deadflag == DEAD_NO &&
+		pEdict->v.solid != SOLID_NOT;
+}
+
+// each server frame, with two players or more in
+static void RcCoopUnlagRecord( void )
+{
+	int nIn = 0;
+	for ( int p = 1; p <= gpGlobals->maxClients; p++ )
+		nIn += RcCoopPresent( UTIL_PlayerByIndex( p ) ) ? 1 : 0;
+	if ( nIn < 2 || !rc_coop_unlag.value )
+		return;
+	if ( s_nRcSteps < gpGlobals->maxEntities )
+	{
+		free( s_pRcSteps );
+		s_pRcSteps = (RcSteps_s *)calloc( gpGlobals->maxEntities, sizeof( RcSteps_s ) );
+		s_nRcSteps = s_pRcSteps ? gpGlobals->maxEntities : 0;
+	}
+	for ( int i = gpGlobals->maxClients + 1; i < s_nRcSteps && i < gpGlobals->maxEntities; i++ )
+	{
+		edict_t *pEdict = INDEXENT( i );
+		if ( !pEdict || !RcUnlagMonster( pEdict ) )
+			continue;
+		RcSteps_s &s = s_pRcSteps[i];
+		if ( s.n && ( s.serial != pEdict->serialnumber || s.t[s.n - 1] > gpGlobals->time ) )
+			s.n = 0;	// another entity, map or load
+		s.serial = pEdict->serialnumber;
+		Vector vecNow = pEdict->v.origin;
+		if ( s.n && vecNow == s.o[s.n - 1] )
+			continue;
+		// it stood still until a step ago: without this place it would glide from where it stood long before
+		if ( s.n && gpGlobals->time - s.t[s.n - 1] > 0.11 )
+			RcStepAdd( s, gpGlobals->time - 0.1, s.o[s.n - 1] );
+		RcStepAdd( s, gpGlobals->time, vecNow );
+	}
+}
+
+// where the monster was at flTime; false for where it is now
+static bool RcUnlagPlace( const RcSteps_s &s, float flTime, Vector &vecOut )
+{
+	for ( int k = s.n - 1; k >= 0; k-- )
+	{
+		if ( flTime < s.t[k] )
+		{
+			vecOut = s.o[k];
+			continue;
+		}
+		if ( k == s.n - 1 )
+			return false;
+		Vector d = s.o[k + 1] - s.o[k];
+		if ( d.Length() > 96 )
+			return false;	// moved by a script, not a step
+		vecOut = s.o[k] + d * ( ( flTime - s.t[k] ) / ( s.t[k + 1] - s.t[k] ) );
+		return true;
+	}
+	return s.n > 1;	// older than every step known: the first one
+}
+
+struct RcMoved_s
+{
+	edict_t	*pEdict;
+	int		serial;
+	Vector	vecReal, vecSeen;
+};
+static RcMoved_s s_RcMoved[RC_UNLAG_MOVED];
+static int s_nRcMoved;
+
+void RcCoop_UnlagBegin( CBasePlayer *pPlayer )
+{
+	s_nRcMoved = 0;
+	if ( !rc_coop_unlag.value || !RcCoopRules() || !s_pRcSteps || !pPlayer->m_pActiveItem || !pPlayer->IsAlive() )
+		return;
+	if ( !IS_DEDICATED_SERVER() && ENTINDEX( pPlayer->edict() ) == 1 )
+		return;
+	int iPing = 0, iLoss = 0;
+	PLAYER_CNX_STATS( pPlayer->edict(), &iPing, &iLoss );
+	float flSeen = gpGlobals->time - 0.1 - ( iPing > 400 ? 0.4 : max( iPing, 0 ) / 1000.0 );
+
+	for ( int i = gpGlobals->maxClients + 1; i < s_nRcSteps && i < gpGlobals->maxEntities && s_nRcMoved < RC_UNLAG_MOVED; i++ )
+	{
+		const RcSteps_s &s = s_pRcSteps[i];
+		if ( s.n < 2 || s.t[s.n - 1] <= flSeen || s.t[s.n - 1] > gpGlobals->time )
+			continue;
+		edict_t *pEdict = INDEXENT( i );
+		if ( !pEdict || pEdict->serialnumber != s.serial || !RcUnlagMonster( pEdict ) )
+			continue;
+		RcMoved_s &m = s_RcMoved[s_nRcMoved];
+		if ( !RcUnlagPlace( s, flSeen, m.vecSeen ) )
+			continue;
+		m.vecReal = pEdict->v.origin;
+		float flFar = ( m.vecSeen - m.vecReal ).Length();
+		if ( flFar < 1 || flFar > 256 )
+			continue;
+		m.pEdict = pEdict;
+		m.serial = s.serial;
+		SET_ORIGIN( pEdict, m.vecSeen );
+		m.vecSeen = pEdict->v.origin;
+		s_nRcMoved++;
+	}
+}
+
+void RcCoop_UnlagEnd( void )
+{
+	for ( int i = 0; i < s_nRcMoved; i++ )
+	{
+		RcMoved_s &m = s_RcMoved[i];
+		if ( m.pEdict->free || m.pEdict->serialnumber != m.serial )
+			continue;	// gone in the meantime
+		// a blow that pushed it pushes it from its real place
+		SET_ORIGIN( m.pEdict, m.vecReal + ( m.pEdict->v.origin - m.vecSeen ) );
+	}
+	s_nRcMoved = 0;
+}
+
 // B582: with two players about as near, the nearest one changed all the time and each change starts the monster's
 // schedule again, so it turned from one to the other and hit nobody (cof-coop v0.11.2). A monster keeps the player it
 // is after: for 4 s in any case, then until another is clearly nearer (60% of the distance); it lets him go when he is
@@ -2401,4 +2553,5 @@ void RcCoop_Init( void )
 	CVAR_REGISTER( &rc_coop_skip_vote );
 	CVAR_REGISTER( &rc_coop_simon );
 	CVAR_REGISTER( &rc_coop_expect );	// B548
+	CVAR_REGISTER( &rc_coop_unlag );	// B583
 }

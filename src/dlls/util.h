@@ -246,6 +246,11 @@ extern edict_t		*UTIL_FirstPlayerEdict_rc( void );
 // ReCoF story co-op (B387): the player who set an entity off (a present player activator), else the first player as
 // UTIL_FirstPlayer_rc; outside story co-op always the first player (rc_coop.cpp)
 extern CBaseEntity	*RcCoop_User( CBaseEntity *pActivator );
+// ReCoF (B589): what a map may ask of the console. A map or landmark name that cannot carry another command; a command
+// line (trigger_command) and a console variable (trigger_changecvar, cof_yesno) on the list of util.cpp
+extern bool		UTIL_RcPlainName( const char *pszName );
+extern bool		UTIL_RcMapCommand( const char *pszCommand );
+extern bool		UTIL_RcMapCvar( const char *pszName, const char *pszValue );
 // ReCoF: true in a story co-op game (rc_coop.cpp)
 extern bool		RcCoop_Story( void );
 // ReCoF story co-op (B389): the player in the game nearest to pFrom (bVisible: the nearest it sees, when it sees

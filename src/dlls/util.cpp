@@ -2605,6 +2605,108 @@ void UTIL_RcCampaignFile( char *pszPath, int len )
 	strcpy( pszPath, szCopy );
 }
 
+// ReCoF (B589): trigger_command gave the console any command a map named, and trigger_changecvar and cof_yesno set any
+// variable, so a downloaded campaign could bind keys, change or save the player's settings or connect him to a server.
+// Maps now run the commands and set the variables below, which the game itself needs (of Cry of Fear's own maps, five
+// use trigger_command, all for "map"); the rest is refused with a line in the console. rc_map_commands 0 allows
+// everything again, for a campaign the player trusts. A dedicated server's owner picks its maps, and their commands
+// can belong to a plugin, so there nothing is refused
+cvar_t rc_map_commands = { "rc_map_commands", "1" };	// game.cpp registers it
+
+static const char *s_pszRcMapCommands[] =
+{
+	"map", "changelevel", "restart", "reload", "echo", "play", "speak", "stopsound",
+};
+static const char *s_pszRcMapCvars[] =
+{
+	"sv_gravity", "sv_friction", "sv_stopspeed", "sv_accelerate", "sv_airaccelerate", "sv_wateraccelerate",
+	"sv_waterfriction", "sv_wateramp", "sv_maxspeed", "sv_maxvelocity", "sv_stepsize", "edgefriction", "sv_bounce", "sv_zmax",
+	"sv_skyname", "sv_skycolor_r", "sv_skycolor_g", "sv_skycolor_b", "sv_skyvec_x", "sv_skyvec_y", "sv_skyvec_z",
+	"sv_disablehints", "sv_coop_music", "map_trigger_ent", "map_trigger_ent_map", "mp_allowmonsters", "mp_falldamage",
+	"mp_flashlight", "mp_footsteps", "room_type", "v_dark", "r_weather",
+};
+
+static bool RcSameWord( const char *a, const char *b )
+{
+	for ( ; *a && tolower( (unsigned char)*a ) == tolower( (unsigned char)*b ); a++, b++ )
+		;
+	return !*a && !*b;
+}
+
+// nothing that ends the command or a quoted word: the text stays one command's argument
+static bool RcOneLine( const char *psz )
+{
+	for ( ; *psz; psz++ )
+	{
+		if ( (unsigned char)*psz < ' ' || *psz == ';' || *psz == '"' )
+			return false;
+	}
+	return true;
+}
+
+static bool RcMapsFree( void )
+{
+	return rc_map_commands.value == 0 || IS_DEDICATED_SERVER();
+}
+
+static bool RcMapRefused( const char *pszWhat, const char *pszText )
+{
+	char sz[160];
+	int n = 0;
+	for ( ; *pszText && n < (int)sizeof( sz ) - 1; pszText++ )
+		sz[n++] = (unsigned char)*pszText < ' ' ? ' ' : *pszText;
+	sz[n] = 0;
+	g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF: this map may not %s: %s (rc_map_commands 0 allows everything)\n", pszWhat, sz ) );
+	return false;
+}
+
+bool UTIL_RcPlainName( const char *pszName )
+{
+	return pszName && pszName[0] && RcOneLine( pszName ) && !strchr( pszName, ' ' );
+}
+
+bool UTIL_RcMapCvar( const char *pszName, const char *pszValue )
+{
+	if ( RcMapsFree() )
+		return true;
+	bool bListed = !strnicmp( pszName, "sk_", 3 ) && UTIL_RcPlainName( pszName );
+	for ( int i = 0; i < (int)ARRAYSIZE( s_pszRcMapCvars ) && !bListed; i++ )
+		bListed = RcSameWord( pszName, s_pszRcMapCvars[i] );
+	cvar_t *pCvar = bListed ? CVAR_GET_POINTER( pszName ) : NULL;
+	// never one that is saved with the player's settings
+	if ( !bListed || ( pCvar && ( pCvar->flags & ( FCVAR_ARCHIVE | FCVAR_PROTECTED ) ) ) || !RcOneLine( pszValue ) )
+		return RcMapRefused( "set this variable", pszName );
+	return true;
+}
+
+bool UTIL_RcMapCommand( const char *pszCommand )
+{
+	if ( RcMapsFree() )
+		return true;
+	char szWord[64];
+	const char *p = pszCommand;
+	int n = 0;
+	while ( *p == ' ' )
+		p++;
+	for ( ; *p && *p != ' ' && n < (int)sizeof( szWord ) - 1; p++ )
+		szWord[n++] = *p;
+	szWord[n] = 0;
+	while ( *p == ' ' )
+		p++;
+
+	if ( RcOneLine( pszCommand ) )
+	{
+		for ( int i = 0; i < (int)ARRAYSIZE( s_pszRcMapCommands ); i++ )
+		{
+			if ( RcSameWord( szWord, s_pszRcMapCommands[i] ) )
+				return true;
+		}
+		if ( *p && CVAR_GET_POINTER( szWord ) )	// "sv_gravity 400"
+			return UTIL_RcMapCvar( szWord, p );
+	}
+	return RcMapRefused( "run this command", pszCommand );
+}
+
 void UTIL_StripToken( const char *pKey, char *pDest )
 {
 	int i = 0;

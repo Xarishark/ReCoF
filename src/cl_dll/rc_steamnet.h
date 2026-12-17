@@ -50,7 +50,19 @@ bool RcLobby_Owner( void );
 int RcLobby_Members( char ( *pszNames )[48], bool *pbHost, bool *pbSelf, int max );
 void RcLobby_SetData( const char *pszKey, const char *pszValue );
 const char *RcLobby_Data( const char *pszKey );
-bool RcLobby_Invite( void );
+bool RcLobby_Invite( void );	// Steam's overlay list
+
+// B581: the lobby's own friends list, for a game without the overlay, and the invites that reach this game
+struct RcFriend_t
+{
+	unsigned long long	id;
+	char				name[48];
+	int					state;	// 2 in Cry of Fear, 1 online, 0 away or busy
+};
+int RcLobby_Friends( RcFriend_t *pList, int max );	// the friends online who are not in the lobby, the best first
+bool RcLobby_InviteFriend( unsigned long long ulFriend );
+unsigned long long RcLobby_Pending( char *pszName, int size );	// the lobby this player was invited to, 0 for none
+void RcLobby_ClearPending( void );
 void RcLobby_JoinGame( void );
 
 #endif

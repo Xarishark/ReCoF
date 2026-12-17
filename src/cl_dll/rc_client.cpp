@@ -876,6 +876,8 @@ void RcCoop_Frame( void )
 	RcCoopCmdFile();
 	RcSteamNet_Frame();
 	RcSteamNet_Pump();
+	void RcCoopMenu_InviteFrame( void );
+	RcCoopMenu_InviteFrame();	// B581, rc_coopmenu.cpp
 	RcCoopReconnect();
 	RcCoopBackToOne();	// B492
 	if ( s_dwCoopStartAt && (long)( GetTickCount() - s_dwCoopStartAt ) >= 0 )

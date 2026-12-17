@@ -577,6 +577,7 @@ DrawFXObjects
 =================================
 */
 //extern cl_rainfx FirstChainFX;
+extern int fxcounter;
 
 void DrawFXObjects( void )
 {
@@ -700,7 +701,10 @@ void DrawFXObjects( void )
 
 	//	curFX = nextFX;
 		if (alpha <= 0)
+		{
 			g_fxArray.DeleteCurrent();
+			fxcounter--;	// ReCoF (B595): retail left it counted for the rest of the map
+		}
 		else
 			g_fxArray.MoveNext();
 		curFX = g_fxArray.GetCurrent();
@@ -713,7 +717,7 @@ void DripSplashEffect_guess( cl_drip *drip )
 {
 	if (fxcounter >= MAXFX)
 	{
-		gEngfuncs.Con_Printf( "Rain error: FX limit overflow!\n" );
+		RcFXLimit();	// ReCoF (B595)
 		return;
 	}
 
@@ -740,7 +744,7 @@ void DripWaterRingEffect_guess( cl_drip *drip )
 {
 	if (fxcounter >= MAXFX)
 	{
-		gEngfuncs.Con_Printf( "Rain error: FX limit overflow!\n" );
+		RcFXLimit();	// ReCoF (B595)
 		return;
 	}
 

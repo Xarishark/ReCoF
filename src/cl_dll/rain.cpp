@@ -38,6 +38,16 @@ double rain_nextspawntime;  // when the next drip should be spawned
 int dripcounter = 0;
 int fxcounter = 0;
 
+// ReCoF (B595): the splash limit is said once a map, not for every splash over it
+static int s_bFXLimitSaid = 0;
+
+void RcFXLimit( void )
+{
+	if ( !s_bFXLimitSaid )
+		gEngfuncs.Con_Printf( "Rain error: FX limit overflow!\n" );
+	s_bFXLimitSaid = 1;
+}
+
 /*
 =================================
 ProcessRain
@@ -293,7 +303,7 @@ void WaterLandingEffect(cl_drip *drip)
 
 	if (fxcounter >= MAXFX)
 	{
-		gEngfuncs.Con_Printf( "Rain error: FX limit overflow!\n" );
+		RcFXLimit();	// ReCoF (B595)
 		return;
 	}
 
@@ -336,7 +346,7 @@ void GroundSplashEffect_guess(cl_drip *drip)
 
 	if (fxcounter >= MAXFX)
 	{
-		gEngfuncs.Con_Printf( "Rain error: FX limit overflow!\n" );
+		RcFXLimit();	// ReCoF (B595)
 		return;
 	}
 
@@ -366,7 +376,7 @@ void RippleEffect_guess(vec3_t origin, float flScale)
 
 	if (fxcounter >= MAXFX)
 	{
-		gEngfuncs.Con_Printf( "Rain error: FX limit overflow!\n" );
+		RcFXLimit();	// ReCoF (B595)
 		return;
 	}
 
@@ -397,7 +407,7 @@ void FallingDripEffect_guess(vec3_t origin, float flScale)
 
 	if (fxcounter >= MAXFX)
 	{
-		gEngfuncs.Con_Printf( "Rain error: FX limit overflow!\n" );
+		RcFXLimit();	// ReCoF (B595)
 		return;
 	}
 
@@ -504,6 +514,7 @@ void ResetRain( void )
 	
 	dripcounter = 0;
 	fxcounter = 0;
+	s_bFXLimitSaid = 0;	// ReCoF (B595)
 
 	InitRain();
 	return;

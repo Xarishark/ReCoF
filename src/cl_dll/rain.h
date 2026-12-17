@@ -65,6 +65,7 @@ void ResetRain( void );
 void InitRain( void );
 void FallingDripEffect_guess( vec3_t origin, float flScale );
 void RippleEffect_guess( vec3_t origin, float flScale );
+void RcFXLimit( void );	// ReCoF (B595)
 
 #endif
 

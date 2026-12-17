@@ -1155,7 +1155,6 @@ void Host_Map_f( void )
 	}
 
 	CL_Disconnect();
-	RcCampaign_Check();	// ReCoF (B574): the campaign folder of rc_campaign in the search path
 
 	if ( careerState == CAREER_LOADING )
 		g_careerState = CAREER_LOADING;
@@ -1178,6 +1177,9 @@ void Host_Map_f( void )
 
 	if ( !svs.dll_initialized )
 		Host_InitializeGameDLL();
+
+	RcCampaign_Check();	// ReCoF (B574): the campaign folder of rc_campaign in the search path; after the game DLL, so a
+						// campaign's own liblist.gam cannot name the DLL that is loaded (B577)
 
 	i = Q_strlen( name );
 	if ( i > 4 && !Q_strcasecmp( &name[i - 4], ".bsp" ) )

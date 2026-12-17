@@ -33,6 +33,21 @@ cvar_t	rc_coop_skip_vote = { "rc_coop_skip_vote", "1", FCVAR_SERVER };
 // police officers in a custom campaign; the lobby sets it with the campaign, a co-op save keeps it
 cvar_t	rc_coop_simon = { "rc_coop_simon", "1", FCVAR_SERVER };
 static bool s_bRcSkipVote[33];	// this player asked to skip the scene he is in
+static bool s_bRcSkipScreen;	// B597: the group's skip blacks out the screens
+
+// B597: client.dll shows the skip screen in story co-op while physinfo "rck" is 1 (hud_redraw.cpp), not by its own
+// host_framerate: that stayed 2 when a scene's skip ran into the next scene (c_intro's end and c_nightmare's start),
+// and the screen stayed over a scene that played on at normal speed
+static void RcCoopSkipScreen( bool bOn )
+{
+	s_bRcSkipScreen = bOn;
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CBaseEntity *pEnt = UTIL_PlayerByIndex( i );
+		if ( pEnt && pEnt->IsPlayer() )
+			g_engfuncs.pfnSetPhysicsKeyValue( pEnt->edict(), "rck", bOn ? "1" : "0" );
+	}
+}
 // B548: how many players the first level of a game waits for: the host's game sets it to the players in the group's
 // lobby when it starts or continues a game (client.dll rc_client.cpp), and the arrival hold puts it back to 0
 cvar_t	rc_coop_expect = { "rc_coop_expect", "0" };
@@ -156,6 +171,10 @@ bool g_bRcHolding = false;
 CHalfLifeStoryCoop::CHalfLifeStoryCoop()
 {
 	CVAR_SET_FLOAT( "rc_coop_skip", 0 );	// G6: a new map or a loaded game does not go on fast forwarding
+	s_bRcSkipScreen = false;	// B597
+	// B597: the host's client set it for the skip (SkipScene); left on, the next level's scene drops its sounds
+	if ( CVAR_GET_FLOAT( "host_framerate" ) == 2 )
+		CVAR_SET_FLOAT( "host_framerate", 0 );
 	m_bAutosaved = false;
 	m_flLevelStart = -1;
 	g_bRcHolding = false;
@@ -569,6 +588,7 @@ void CHalfLifeStoryCoop::Think( void )
 		if ( !bScene )
 		{
 			CVAR_SET_FLOAT( "rc_coop_skip", 0 );
+			RcCoopSkipScreen( false );	// B597
 			g_engfuncs.pfnServerPrint( "ReCoF co-op: the scene is over, normal speed again\n" );
 		}
 	}
@@ -652,6 +672,9 @@ void CHalfLifeStoryCoop::Think( void )
 		// client.dll shows the map's sky to story co-op players (gl_sky.cpp)
 		if ( strcmp( g_engfuncs.pfnGetPhysicsKeyValue( pEnt->edict(), "rcc" ), "1" ) )
 			g_engfuncs.pfnSetPhysicsKeyValue( pEnt->edict(), "rcc", "1" );
+		const char *pszSkip = s_bRcSkipScreen ? "1" : "0";	// B597
+		if ( strcmp( g_engfuncs.pfnGetPhysicsKeyValue( pEnt->edict(), "rck" ), pszSkip ) )
+			g_engfuncs.pfnSetPhysicsKeyValue( pEnt->edict(), "rck", pszSkip );
 		// B414: the model follows rc_coop_simon (the lobby's campaign, a co-op save's setting)
 		ClientUserInfoChanged( (CBasePlayer *)pEnt, g_engfuncs.pfnGetInfoKeyBuffer( pEnt->edict() ) );
 		// B411: client.dll draws Simon's sleeves and hands on the weapons (gl_studiomodel.cpp)
@@ -2464,6 +2487,7 @@ void RcCoop_SkipScene( bool bSkippable )
 	CVAR_SET_FLOAT( "rc_coop_skip", 1 );
 	if ( bSkippable )
 	{
+		RcCoopSkipScreen( true );	// B597
 		MESSAGE_BEGIN( MSG_ALL, gmsgSkipScene );
 		MESSAGE_END();
 	}

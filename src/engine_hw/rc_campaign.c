@@ -23,7 +23,9 @@ that the speedrun tools read moves; no string literals.
 #include "cvardef.h"
 #include "cvar.h"
 #include "host.h"
+#include "mem.h"
 #include "rc_campaign.h"
+#include <stdio.h>
 
 void	FS_AddSearchPath( const char *pPath, const char *pathID );	// filesystem_internal.cpp
 void	GL_RcForgetModelTextures( void );	// GL_DRAW.C
@@ -35,6 +37,9 @@ static char rc_szConfigPath[] = "platformconfig";	// GameUI.dll adds it at its s
 static char rc_szConfigID[] = "CONFIG";
 static char rc_szMounted[] = "Campaign folder: custom/%s\n";
 static char rc_szUnmounted[] = "Campaign folder: none\n";
+static char rc_szBasePath[] = "%s/%s";
+static char rc_szGamePath[] = "%s/%s/%s";
+static char rc_szRead[] = "rb";
 static char rc_szBad[] = "rc_campaign: \"%s\" is not a folder name inside custom/\n";
 
 static char rc_szCampaign[64];	// the folder in the search path now, empty for none
@@ -69,6 +74,46 @@ void RcCampaign_AddPath( const char *pGameDir )
 	path[sizeof( path ) - 1] = 0;
 	COM_FixSlashes( path );
 	FS_AddSearchPath( path, rc_szGameID );
+}
+
+// Cmd_Exec_f: a configuration file runs any console command, and the game runs some by itself when a map starts (game.cfg,
+// listenserver.cfg), so a campaign's folder could take the place of the player's. While a campaign is in the search
+// path they are read from the install folder and the game folder alone (B592)
+unsigned char *RcCampaign_LoadCfg( char *pszFileName, int *pLength )
+{
+	char			path[MAX_PATH];
+	unsigned char	*buf;
+	FILE			*f;
+	int				len;
+
+	if ( !rc_szCampaign[0] )
+		return COM_LoadFileForMe( pszFileName, pLength );
+
+	_snprintf( path, sizeof( path ) - 1, rc_szBasePath, host_parms.basedir, pszFileName );
+	path[sizeof( path ) - 1] = 0;
+	f = fopen( path, rc_szRead );
+	if ( !f )
+	{
+		_snprintf( path, sizeof( path ) - 1, rc_szGamePath, host_parms.basedir, com_gamedir, pszFileName );
+		path[sizeof( path ) - 1] = 0;
+		f = fopen( path, rc_szRead );
+	}
+	if ( !f )
+		return NULL;
+
+	fseek( f, 0, SEEK_END );
+	len = ftell( f );
+	fseek( f, 0, SEEK_SET );
+	buf = len >= 0 ? (unsigned char *)Mem_Malloc( len + 1 ) : NULL;
+	if ( buf )
+	{
+		len = fread( buf, 1, len, f );
+		buf[len] = 0;
+		if ( pLength )
+			*pLength = len;
+	}
+	fclose( f );
+	return buf;
 }
 
 // Host_Map_f and Host_Load, after the client disconnected: when rc_campaign names another folder than the one in the

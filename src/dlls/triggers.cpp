@@ -1890,6 +1890,10 @@ void CEnvCustomize :: Affect (CBaseEntity *pTarget, USE_TYPE useType)
 	case CUSTOM_FLAG_ON: pTarget->pev->effects &= ~EF_NODRAW; break;
 	case CUSTOM_FLAG_OFF: pTarget->pev->effects |= EF_NODRAW; break;
 	}
+	// ReCoF (B587): the co-op intros' police figures (iuser1: their player), hidden for good: a late join does not bring
+	// them back (CHalfLifeMultiplay::InitHUD)
+	if ( m_iVisible != CUSTOM_FLAG_NOCHANGE && pTarget->pev->iuser1 > 0 && FClassnameIs( pTarget->pev, "env_model" ) )
+		pTarget->pev->iuser2 = ( pTarget->pev->effects & EF_NODRAW ) ? 1 : 0;
 
 	switch ( GetActionFor(m_iSolid, pTarget->pev->solid != SOLID_NOT, useType, "solid"))
 	{

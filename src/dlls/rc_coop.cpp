@@ -179,6 +179,7 @@ CHalfLifeStoryCoop::CHalfLifeStoryCoop()
 		m_bWasAlive[i] = false;
 		m_bRestore[i] = false;
 		m_iSnapItems[i] = 0;
+		m_bSnapLight[i] = false;	// B584
 		m_flRcFollow[i] = 0;	// B503
 	}
 }
@@ -665,6 +666,7 @@ void CHalfLifeStoryCoop::Think( void )
 		if ( m_bWasAlive[i] && !bAlive && pEnt->pev->fuser4 == 0 && rc_coop_respawn_time.value > 0 )
 		{
 			m_iSnapItems[i] = 0;
+			m_bSnapLight[i] = pPl->HasTaclight();	// B584
 			int rgRcOrder[24];
 			RcInv_s rcInv;
 			RcCoopInvRead( pPl, rcInv );
@@ -721,6 +723,12 @@ void CHalfLifeStoryCoop::Think( void )
 				CBasePlayerItem *pItem = m_iSnapClip[i][n] >= 0 ? RcCoopFindItem( pPl, STRING( m_iszSnapItem[i][n] ) ) : NULL;
 				if ( pItem && pItem->GetWeaponPtr() )
 					( (CBasePlayerWeapon *)pItem )->m_iClip = m_iSnapClip[i][n];
+			}
+			if ( m_bSnapLight[i] )	// B584: CGlock shows it from its next frame (pev->body)
+			{
+				CBasePlayerItem *pGlock = RcCoopFindItem( pPl, "weapon_glock" );
+				if ( pGlock )
+					( (CGlock *)pGlock )->m_bTaclight = true;
 			}
 			RcInv_s rcInvNow;
 			RcCoopInvRead( pPl, rcInvNow );

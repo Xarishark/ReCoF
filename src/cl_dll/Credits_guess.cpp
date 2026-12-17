@@ -796,7 +796,7 @@ void CCredits::SetLine_guess( int iUnused, int iLine )
 				m_pCreditLabel_guess[i]->setFont( m_pCreditsFont_guess );
 			}
 
-			m_pCreditLabel_guess[i]->setText( pszText );
+			RcLabelText( m_pCreditLabel_guess[i], pszText );
 			m_pCreditLabel_guess[i]->setContentAlignment( Label::a_center );
 		}
 

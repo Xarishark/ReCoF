@@ -1435,7 +1435,7 @@ void CHUDControl::RenderMessages_guess()
 					m_iHintLine_guess = 2;
 					if ( strlen( m_szHintLine2_guess ) > 2 )
 					{
-						m_pHintLabel_guess->setText( m_szHintLine2_guess );
+						RcLabelText( m_pHintLabel_guess, m_szHintLine2_guess );
 						m_pCreditsFont_guess->getTextSize( m_szHintLine2_guess, w, h );
 						m_pHintLabel_guess->setPos( ScreenWidth / 2 - 400, -48 );
 						m_bHint_guess = true;
@@ -1457,7 +1457,7 @@ void CHUDControl::RenderMessages_guess()
 					m_iHintLine_guess = 3;
 					if ( strlen( m_szHintLine3_guess ) > 2 )
 					{
-						m_pHintLabel_guess->setText( m_szHintLine3_guess );
+						RcLabelText( m_pHintLabel_guess, m_szHintLine3_guess );
 						m_pCreditsFont_guess->getTextSize( m_szHintLine3_guess, w, h );
 						m_pHintLabel_guess->setPos( ScreenWidth / 2 - 400, -48 );
 						m_bHint_guess = true;
@@ -1568,7 +1568,7 @@ void CHUDControl::RenderMessages_guess()
 			gEngfuncs.pfnFillRGBA( x, y + h, (int)( m_iChapterChars_guess / (float)strlen( m_szChapter_guess ) * w ), 2, 255, 255, 255, (int)( 255.0f - m_flChapterAlpha_guess ) );
 
 		m_pMessageLabel2_guess->setSize( ScreenWidth, 64 );
-		m_pMessageLabel2_guess->setText( m_szChapter_guess );
+		RcLabelText( m_pMessageLabel2_guess, m_szChapter_guess );
 		m_pMessageLabel2_guess->setPos( 0, ScreenHeight / 2 - 32 );
 		m_pMessageLabel2_guess->setContentAlignment( Label::a_center );
 		if ( m_iChapterType_guess <= 5 )
@@ -1664,7 +1664,7 @@ void CHUDControl::RenderMessages_guess()
 			drawSetTextPos( x, iLen2 > 1 ? y - h : y );
 
 			m_pMessageLabel_guess->setSize( ScreenWidth, 64 );
-			m_pMessageLabel_guess->setText( m_szMessage_guess );
+			RcLabelText( m_pMessageLabel_guess, m_szMessage_guess );
 			m_pCreditsFont_guess->getTextSize( m_szMessage_guess, w, h );
 			m_pMessageLabel_guess->setPos( 0, ScreenHeight - g_iLetterboxHeight_guess * 3 );
 			m_pMessageLabel_guess->setContentAlignment( Label::a_center );
@@ -2032,7 +2032,7 @@ void CHUDControl::solve()
 				m_pPlayerLabel_guess[i]->getPos( x, y );
 				m_pPlayerLabel_guess[i]->setSize( w, h );
 				m_pPlayerLabel_guess[i]->setPos( ScreenWidth - w - 5, h * i + ScreenHeight / 1.5 );
-				m_pPlayerLabel_guess[i]->setText( szTime );
+				RcLabelText( m_pPlayerLabel_guess[i], szTime );
 				m_pPlayerLabel_guess[i]->getPos( x, y );
 				m_pFollowIconPanel_guess[i]->setPos( x - 28, y + 4 );
 				m_pSyringeIconPanel_guess[i]->setPos( x - 14, y + 4 );
@@ -2072,7 +2072,7 @@ void CHUDControl::solve()
 			if ( pszName )
 			{
 				m_flLookingAtTime_guess = gEngfuncs.GetClientTime() + 0.1;
-				m_pLookingAtLabel_guess->setText( pszName );
+				RcLabelText( m_pLookingAtLabel_guess, pszName );
 			}
 		}
 	}

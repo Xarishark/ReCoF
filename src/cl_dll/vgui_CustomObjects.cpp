@@ -148,7 +148,7 @@ void CommandButton::RecalculateText( void )
 		szBuf[MAX_BUTTON_SIZE-1] = 0;
 	}
 
-	Button::setText( szBuf );
+	Button::setText( strlen( szBuf ) + 1, szBuf );	// ReCoF (B590): the text as it is, not a printf format
 }
 
 void CommandButton::setText( const char *text )

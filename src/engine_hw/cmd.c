@@ -10,6 +10,7 @@
 #include "server.h"
 #include "client.h"
 #include "sys.h"
+#include "rc_campaign.h"
 
 #define	MAX_ARGS		80
 #define	MAX_CMD_LINE	1024
@@ -354,7 +355,7 @@ void Cmd_Exec_f( void )
 		return;
 	}
 
-	pszFileData = (char *)COM_LoadFileForMe( pszFileName, &nFileLength );
+	pszFileData = (char *)RcCampaign_LoadCfg( pszFileName, &nFileLength );	// ReCoF (B592): never a campaign's
 	if ( !pszFileData )
 	{
 		if ( !Q_strstr( pszFileName, "autoexec.cfg" ) &&

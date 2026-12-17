@@ -36,7 +36,7 @@ static int RcStoryCoopSky( void )
 
 int skyloaded = 0;
 int sky_base_texturenum = 0;
-char current_skyname[64];
+char current_skyname[192];	// ReCoF (B586): "<campaign folder>|<sky>", with skyloaded 0 for one that does not load
 
 
 extern vec3_t	render_origin;
@@ -159,6 +159,20 @@ void InitSky()
 
 
 
+// ReCoF (B586): the sky wanted now is the one tried last (loaded or not); otherwise it is noted as the last one. The
+// running campaign's folder counts, as a campaign can have a sky of the same name as another's or the game's
+static bool RcSkySame( const char *skyname )
+{
+	char key[sizeof( current_skyname )];
+	const char *folder = gEngfuncs.pfnGetCvarString( "rc_campaign" );
+	_snprintf( key, sizeof( key ) - 1, "%s|%s", folder ? folder : "", skyname );
+	key[sizeof( key ) - 1] = 0;
+	if ( !strcmp( current_skyname, key ) )
+		return true;
+	strcpy( current_skyname, key );
+	return false;
+}
+
 void CheckSky()
 {
 	// Cry of Fear: multiplayer games always use the black sky (ReCoF: not in story co-op)
@@ -173,7 +187,7 @@ void CheckSky()
 
 		const char *skyname = "black";
 
-		if (current_skyname[0] != 0 && !strcmp(current_skyname, skyname))
+		if (RcSkySame( skyname ))
 			return;
 
 		skyloaded = 0;
@@ -187,16 +201,15 @@ void CheckSky()
 			int ret = CreateTexture(path, MIPS_NO, sky_base_texturenum + i);
 			if (!ret)
 			{
+				// ReCoF (B586): no sky until the map or the campaign asks for another; retail set gl_customsky 0,
+				// which left every later map without its sky
 				ConLog("Sky error: cant load sky face %s\n", path);
-				ConLog("Use gl_customsky 1 to reenable sky\n");
-				gEngfuncs.Cvar_SetValue( "gl_customsky", 0 );
 				return;
 			}
 			gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP );
 			gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP );
 		}
 
-		strcpy(current_skyname, skyname);
 		skyloaded = 1;
 		ConLog("Loaded skybox %s\n", skyname);
 		return;
@@ -220,7 +233,7 @@ void CheckSky()
 		return;
 	}
 
-	if (current_skyname[0] != 0 && !strcmp(current_skyname, skyname))
+	if (RcSkySame( skyname ))
 		return;
 
 	skyloaded = 0;
@@ -234,16 +247,13 @@ void CheckSky()
 		int ret = CreateTexture(path, MIPS_NO, sky_base_texturenum + i);
 		if (!ret)
 		{
-			ConLog("Sky error: cant load sky face %s\n", path);
-			ConLog("Use gl_customsky 1 to reenable sky\n");
-			gEngfuncs.Cvar_SetValue( "gl_customsky", 0 );
+			ConLog("Sky error: cant load sky face %s\n", path);	// ReCoF (B586): as above
 			return;
 		}
 		gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP );
 		gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP );
 	}
 
-	strcpy(current_skyname, skyname);
 	skyloaded = 1;
 	ConLog("Loaded skybox %s\n", skyname);
 }

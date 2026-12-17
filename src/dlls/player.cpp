@@ -7782,6 +7782,7 @@ void CBasePlayer :: Precache( void )
 
 void RcCoop_SettingsSave( CBasePlayer *pPlayer );	// ReCoF story co-op (B392), rc_coop.cpp
 void RcCoop_SettingsLoad( CBasePlayer *pPlayer );
+void RcCoop_KeysRestore( CBasePlayer *pPlayer );	// B596
 
 int CBasePlayer::Save( CSave &save )
 {
@@ -7816,6 +7817,7 @@ int CBasePlayer::Restore( CRestore &restore )
 	int status = restore.ReadFields( "PLAYER", this, m_playerSaveData, ARRAYSIZE(m_playerSaveData) );
 
 	RcCoop_SettingsLoad( this );	// ReCoF (B392): a co-op save plays by the settings it was saved with
+	RcCoop_KeysRestore( this );	// ReCoF (B596)
 
 	SAVERESTOREDATA *pSaveData = (SAVERESTOREDATA *)gpGlobals->pSaveData;
 	// landmark isn't present.

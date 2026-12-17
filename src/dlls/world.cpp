@@ -448,11 +448,14 @@ void SaveGlobalState( SAVERESTOREDATA *pSaveData )
 }
 
 
+void RcCoop_KeysReset( bool bLoad );	// ReCoF story co-op (rc_coop.cpp)
+
 void RestoreGlobalState( SAVERESTOREDATA *pSaveData )
 {
 	CRestore restoreHelper( pSaveData );
 	gGlobalState.Restore( restoreHelper );
 	RcScript_StoreRestore( restoreHelper, pSaveData );
+	RcCoop_KeysReset( true );	// ReCoF (B596)
 }
 
 
@@ -460,6 +463,7 @@ void ResetGlobalState( void )
 {
 	gGlobalState.ClearStates();
 	RcScript_StoreReset();
+	RcCoop_KeysReset( false );	// ReCoF (B596)
 	gInitHUD = TRUE;	// Init the HUD on a new game / load game
 }
 

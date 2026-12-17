@@ -24,6 +24,7 @@
 #include "vgui_int.h"
 #include "view.h"
 #include "screen.h"
+#include "rc_coop.h"
 
 /*
 
@@ -681,6 +682,8 @@ void SCR_UpdateScreen( void )
 			GL_Bind( r_notexture_mip->gl_texturenum );
 			Con_DrawNotify();
 		}
+		else
+			RcCoop_DrawChat();	// ReCoF (B580): the chat line being typed
 	}
 
 	SCR_ConnectMsg();

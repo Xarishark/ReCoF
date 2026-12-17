@@ -1087,7 +1087,7 @@ void CGameMenu::solve()
 			if ( m_Campaigns_guess[i].szAuthor && m_Campaigns_guess[i].bValid )
 			{
 				sprintf( szText, "Author: %s", m_Campaigns_guess[i].szAuthor );
-				m_pAuthorLabel_guess->setText( szText );
+				RcLabelText( m_pAuthorLabel_guess, szText );
 				m_pAuthorLabel_guess->setVisible( true );
 			}
 			else

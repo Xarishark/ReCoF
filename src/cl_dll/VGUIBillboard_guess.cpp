@@ -158,7 +158,7 @@ void CVGUIBillboard::paint()
 			gViewPort->m_pHUDControl_guess->m_pMessageLabel_guess->getFgColor( r, g, b, a );
 
 			m_pLabel_guess->setSize( wide, tall );
-			m_pLabel_guess->setText( gViewPort->m_pHUDControl_guess->m_szMessage_guess );
+			RcLabelText( m_pLabel_guess, gViewPort->m_pHUDControl_guess->m_szMessage_guess );
 			m_pLabel_guess->setPos( x, y );
 			m_pLabel_guess->setContentAlignment( Label::a_center );
 			m_pLabel_guess->setFgColor( r, g, b, a );

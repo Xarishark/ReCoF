@@ -157,4 +157,12 @@ inline void UnpackRGB(int &r, int &g, int &b, unsigned long ulRGB)\
 	b = ulRGB & 0xFF;\
 }
 
+// ReCoF (B590): Label::setText with one argument is printf style and formats into 4096 bytes on the stack, so a % in a
+// text of a map, a campaign, a save or a player's name read (or wrote) memory it should not, and a longer text ran over
+// it. This sets the text as it is, at any length
+template <class T> inline void RcLabelText( T *pLabel, const char *pszText )
+{
+	pLabel->setText( (int)strlen( pszText ) + 1, pszText );
+}
+
 HSPRITE LoadSprite(const char *pszName);

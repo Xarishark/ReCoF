@@ -683,7 +683,7 @@ void CNoteDocument::paint()
 		drawSetTextPos( ScreenWidth / 2 - wide / 2, ScreenHeight - tall * 2 );
 
 		m_pLineLabel_guess->setSize( ScreenWidth, 64 );
-		m_pLineLabel_guess->setText( m_szLine_guess );
+		RcLabelText( m_pLineLabel_guess, m_szLine_guess );
 		m_pLineLabel_guess->setPos( 0, ScreenHeight - tall * 3 );
 		m_pLineLabel_guess->setContentAlignment( Label::a_center );
 	}

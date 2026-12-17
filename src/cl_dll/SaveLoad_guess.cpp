@@ -491,23 +491,23 @@ void CSaveLoad::ReadSlot_guess( int slot )
 		switch ( slot )
 		{
 		case 1:
-			m_pSlot1Label_guess->setText( line.c_str() );
+			RcLabelText( m_pSlot1Label_guess, line.c_str() );
 			m_pSlot1Label_guess->setContentAlignment( Label::a_center );
 			break;
 		case 2:
-			m_pSlot2Label_guess->setText( line.c_str() );
+			RcLabelText( m_pSlot2Label_guess, line.c_str() );
 			m_pSlot2Label_guess->setContentAlignment( Label::a_center );
 			break;
 		case 3:
-			m_pSlot3Label_guess->setText( line.c_str() );
+			RcLabelText( m_pSlot3Label_guess, line.c_str() );
 			m_pSlot3Label_guess->setContentAlignment( Label::a_center );
 			break;
 		case 4:
-			m_pSlot4Label_guess->setText( line.c_str() );
+			RcLabelText( m_pSlot4Label_guess, line.c_str() );
 			m_pSlot4Label_guess->setContentAlignment( Label::a_center );
 			break;
 		case 5:
-			m_pSlot5Label_guess->setText( line.c_str() );
+			RcLabelText( m_pSlot5Label_guess, line.c_str() );
 			m_pSlot5Label_guess->setContentAlignment( Label::a_center );
 			break;
 		}

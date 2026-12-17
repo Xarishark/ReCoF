@@ -982,7 +982,7 @@ void CRECBInventory::setVisible( bool state )
 				}
 
 				szText[i] = 0;
-				m_pObjectiveLabel_guess->setText( szText );
+				RcLabelText( m_pObjectiveLabel_guess, szText );
 			}
 
 			m_pObjectiveLabel_guess->setVisible( true );

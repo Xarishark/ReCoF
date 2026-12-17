@@ -7954,6 +7954,10 @@ void CBasePlayer::SelectNextItem( int iItem )
 
 void CBasePlayer::SelectItem(const char *pstr)
 {
+	// ReCoF (B588): not while down or getting up in co-op: the weapon was holstered and swapped under the revive's animation
+	if ( g_pGameRules && g_pGameRules->IsMultiplayer() && !IsAlive() )
+		return;
+
 	if ( m_bInPhoneCall )
 		return;
 
@@ -12041,6 +12045,10 @@ void CBasePlayer::CloseInventory( void )
 
 void CBasePlayer::InventoryEquip( int slotnum )
 {
+	// ReCoF (B588): not while down or getting up in co-op: the weapon was holstered and swapped under the revive's animation
+	if ( g_pGameRules && g_pGameRules->IsMultiplayer() && !IsAlive() )
+		return;
+
 	if ( m_bInPhoneCall )
 		return;
 

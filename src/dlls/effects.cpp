@@ -7768,7 +7768,7 @@ void CCofYesNo::YesActivate( CBaseEntity *pActivator )
 		}
 	}
 
-	if ( m_sCvar )
+	if ( m_sCvar && UTIL_RcMapCvar( STRING(m_sCvar), "" ) )	// ReCoF (B589)
 		CVAR_SET_FLOAT( STRING(m_sCvar), m_cvarvalue );
 
 	if ( pev->target )
@@ -7800,7 +7800,7 @@ void CCofYesNo::NoActivate( CBaseEntity *pActivator )
 		m_iRcHeld = 0;
 	}
 
-	if ( m_sCvarNo )
+	if ( m_sCvarNo && UTIL_RcMapCvar( STRING(m_sCvarNo), "" ) )	// ReCoF (B589)
 		CVAR_SET_FLOAT( STRING(m_sCvarNo), m_cvarvalueno );
 
 	RcAchieve_No( this );	// ReCoF (B563): achievements (rc_achieve.cpp)

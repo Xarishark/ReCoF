@@ -29,6 +29,26 @@
 enginefuncs_t g_engfuncs;
 globalvars_t  *gpGlobals;
 
+// ReCoF (B589): the engine puts the level's and the landmark's names into a console command as they are, so a map could
+// write another command after them (trigger_changelevel and Cry of Fear's own level change entities)
+static void ( *s_pfnRcChangeLevel )( char *s1, char *s2 );
+
+static void RcChangeLevel( char *s1, char *s2 )
+{
+	if ( !UTIL_RcPlainName( s1 ) || ( s2 && s2[0] && !UTIL_RcPlainName( s2 ) ) )
+	{
+		g_engfuncs.pfnServerPrint( "ReCoF: this map's level change has a name that is not a map or a landmark\n" );
+		return;
+	}
+	s_pfnRcChangeLevel( s1, s2 );
+}
+
+static void RcWrapEngine( void )
+{
+	s_pfnRcChangeLevel = g_engfuncs.pfnChangeLevel;
+	g_engfuncs.pfnChangeLevel = RcChangeLevel;
+}
+
 
 #ifdef _WIN32
 
@@ -51,6 +71,7 @@ void DLLEXPORT GiveFnptrsToDll(	enginefuncs_t* pengfuncsFromEngine, globalvars_t
 {
 	memcpy(&g_engfuncs, pengfuncsFromEngine, sizeof(enginefuncs_t));
 	gpGlobals = pGlobals;
+	RcWrapEngine();	// ReCoF (B589)
 }
 
 
@@ -62,6 +83,7 @@ void GiveFnptrsToDll(	enginefuncs_t* pengfuncsFromEngine, globalvars_t *pGlobals
 {
 	memcpy(&g_engfuncs, pengfuncsFromEngine, sizeof(enginefuncs_t));
 	gpGlobals = pGlobals;
+	RcWrapEngine();	// ReCoF (B589)
 }
 
 }

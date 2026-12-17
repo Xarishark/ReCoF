@@ -5291,7 +5291,7 @@ void CTriggerCommand::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 {
 	char szCommand[256];
 
-	if (pev->netname)
+	if (pev->netname && strlen( STRING(pev->netname) ) < sizeof( szCommand ) - 1 && UTIL_RcMapCommand( STRING(pev->netname) ))	// ReCoF (B589)
 	{
 		sprintf( szCommand, "%s\n", STRING(pev->netname) );
 		SERVER_COMMAND( szCommand );
@@ -5331,6 +5331,10 @@ void CTriggerChangeCVar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 
 	if (!(pev->netname)) return;
 
+	// ReCoF (B589): a variable a map may set; its name, its value and the one it goes back to fit in szCommand
+	if ( strlen( STRING(pev->netname) ) > 64 || strlen( STRING(pev->message) ) > 128 || !UTIL_RcMapCvar( STRING(pev->netname), STRING(pev->message) ) )
+		return;
+
 	if (ShouldToggle(useType, pev->spawnflags & SF_CVAR_ACTIVE))
 	{
 		if (pev->spawnflags & SF_CVAR_ACTIVE)
@@ -5340,7 +5344,8 @@ void CTriggerChangeCVar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 		}
 		else
 		{
-			strncpy(m_szStoredString, CVAR_GET_STRING(STRING(pev->netname)), 256);
+			strncpy(m_szStoredString, CVAR_GET_STRING(STRING(pev->netname)), 128);	// ReCoF (B589): 256 overran szCommand
+			m_szStoredString[128] = 0;
 			sprintf( szCommand, "%s \"%s\"\n", STRING(pev->netname), STRING(pev->message) );
 			pev->spawnflags |= SF_CVAR_ACTIVE;
 
@@ -5359,7 +5364,7 @@ void CTriggerChangeCVar::Think( void )
 
 	if (pev->spawnflags & SF_CVAR_ACTIVE)
 	{
-		sprintf( szCommand, "%s %s\n", STRING(pev->netname), m_szStoredString );
+		sprintf( szCommand, "%s \"%s\"\n", STRING(pev->netname), m_szStoredString );	// ReCoF (B589): in quotes, as Use does
 		SERVER_COMMAND( szCommand );
 		pev->spawnflags &= ~SF_CVAR_ACTIVE;
 	}	

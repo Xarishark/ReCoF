@@ -572,6 +572,8 @@ void GameDLLInit( void )
 	CVAR_REGISTER (&rc_ducktap);
 	CVAR_REGISTER (&rc_infinite_stamina);
 	CVAR_REGISTER (&rc_hlmovement);
+	extern cvar_t rc_map_commands;
+	CVAR_REGISTER (&rc_map_commands);	// B589, util.cpp
 	CVAR_REGISTER (&rc_door_skip);
 	CVAR_REGISTER (&rc_disable_changelevel);
 	CVAR_REGISTER (&rc_render_far_entities);

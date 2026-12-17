@@ -1666,6 +1666,61 @@ CBaseEntity *RcCoop_NearestPlayer( CBaseEntity *pFrom, bool bVisible )
 	return pBest ? pBest : UTIL_FirstPlayer_rc();
 }
 
+// B582: with two players about as near, the nearest one changed all the time and each change starts the monster's
+// schedule again, so it turned from one to the other and hit nobody (cof-coop v0.11.2). A monster keeps the player it
+// is after: for 4 s in any case, then until another is clearly nearer (60% of the distance); it lets him go when he is
+// down or gone, or not seen for 3 s. One record for each entity, by its serial number, so nothing is saved
+struct RcHold_s
+{
+	int		serial, player;
+	float	since, seen;
+};
+static RcHold_s s_RcHold[4096];
+
+CBaseEntity *RcCoop_HoldTarget( CBaseEntity *pMonster, CBaseEntity *pOld, CBaseEntity *pNew )
+{
+	if ( !RcCoopRules() || !pMonster || !pNew )
+		return pNew;
+	int i = ENTINDEX( pMonster->edict() );
+	if ( i <= 0 || i >= (int)ARRAYSIZE( s_RcHold ) )
+		return pNew;
+	RcHold_s &h = s_RcHold[i];
+	float now = gpGlobals->time;
+	if ( h.serial != pMonster->edict()->serialnumber || h.since > now || h.seen > now )	// another entity, map or load
+	{
+		h.serial = pMonster->edict()->serialnumber;
+		h.player = 0;
+	}
+	if ( !pNew->IsPlayer() || ( pOld && !pOld->IsPlayer() ) )
+	{
+		h.player = 0;
+		return pNew;
+	}
+	if ( pOld && h.player != ENTINDEX( pOld->edict() ) )	// its enemy since another code gave it one
+	{
+		h.player = ENTINDEX( pOld->edict() );
+		h.since = h.seen = now;
+	}
+
+	CBaseEntity *pHeld = h.player ? UTIL_PlayerByIndex( h.player ) : NULL;
+	if ( pHeld && pHeld != pNew && RcCoopPresent( pHeld ) && !( pHeld->pev->flags & FL_NOTARGET ) )
+	{
+		if ( pMonster->FVisible( pHeld ) )
+			h.seen = now;
+		float flHeld = ( pHeld->pev->origin - pMonster->pev->origin ).Length();
+		float flNew = ( pNew->pev->origin - pMonster->pev->origin ).Length();
+		if ( now - h.seen < 3.0 && ( now - h.since < 4.0 || flNew > flHeld * 0.6 ) )
+			return pHeld;
+	}
+	if ( pHeld != pNew )
+	{
+		h.player = ENTINDEX( pNew->edict() );
+		h.since = now;
+	}
+	h.seen = now;
+	return pNew;
+}
+
 bool RcPoliceMP( void )
 {
 	return g_pGameRules && g_pGameRules->IsMultiplayer() && !RcCoopRules();

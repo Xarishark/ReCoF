@@ -3841,6 +3841,8 @@ BOOL CBaseMonster :: GetEnemy ( void )
 	if ( HasConditions(bits_COND_SEE_HATE | bits_COND_SEE_DISLIKE | bits_COND_SEE_NEMESIS) )
 	{
 		pNewEnemy = BestVisibleEnemy();
+		if ( m_hEnemy != NULL )
+			pNewEnemy = RcCoop_HoldTarget( this, m_hEnemy, pNewEnemy );	// ReCoF story co-op (B582)
 
 		if ( pNewEnemy != m_hEnemy && pNewEnemy != NULL)
 		{

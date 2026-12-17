@@ -251,6 +251,9 @@ extern bool		RcCoop_Story( void );
 // ReCoF story co-op (B389): the player in the game nearest to pFrom (bVisible: the nearest it sees, when it sees
 // any), else the first player as UTIL_FirstPlayer_rc; outside story co-op always the first player (rc_coop.cpp)
 extern CBaseEntity	*RcCoop_NearestPlayer( CBaseEntity *pFrom, bool bVisible );
+// ReCoF story co-op (B582): the target a monster keeps when it would change to pNew (pOld: its enemy now, or NULL to
+// go by the last answer); pNew outside story co-op (rc_coop.cpp)
+extern CBaseEntity	*RcCoop_HoldTarget( CBaseEntity *pMonster, CBaseEntity *pOld, CBaseEntity *pNew );
 // ReCoF story co-op (B549): a player put where a teammate stands (two through one door, two up one ladder) steps
 // aside at once (rc_coop.cpp)
 extern void		RcCoop_StepOff( CBaseEntity *pPlayer );

@@ -781,7 +781,8 @@ void CRoofBoss :: MonsterThink( void )
 	}
 	else
 	{
-		CBaseEntity *pPlayer = RcCoop_NearestPlayer( this, true );	// ReCoF story co-op (B389): the nearest it sees
+		// ReCoF story co-op: the nearest it sees (B389), kept for a while (B582)
+		CBaseEntity *pPlayer = RcCoop_HoldTarget( this, NULL, RcCoop_NearestPlayer( this, true ) );
 
 		if ( pPlayer && FVisible( pPlayer ) )
 		{
@@ -815,7 +816,7 @@ void CRoofBoss :: MonsterThink( void )
 			if ( attack == 1 )
 			{
 				// attack
-				CBaseEntity *pPlayer = RcCoop_NearestPlayer( this, true );	// ReCoF story co-op (B389)
+				CBaseEntity *pPlayer = RcCoop_HoldTarget( this, NULL, RcCoop_NearestPlayer( this, true ) );	// ReCoF story co-op (B389, B582)
 
 				if ( pPlayer && FVisible( pPlayer ) && !m_bStartingAttack )
 				{

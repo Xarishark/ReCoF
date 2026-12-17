@@ -966,14 +966,24 @@ static void RcCoopGatherTo( CBaseEntity *pAnchor, const char *pszWhy, bool bWatc
 // each as the group picked up and has not used, so any of them can open the lock; a lock that takes one takes it from
 // everyone. Kept across level changes with the players' inventories.
 #define RC_TEAM_KEYS	16
-static string_t s_iszKeyName[RC_TEAM_KEYS], s_iszKeyModel[RC_TEAM_KEYS], s_iszKeyClass[RC_TEAM_KEYS];
+// B596: the texts themselves, not the string_t: the next level's strings are written over the last one's, so a kept
+// string_t named some other memory there, and everyone got an item with that name, one more on every level
+static char s_szKeyName[RC_TEAM_KEYS][128], s_szKeyModel[RC_TEAM_KEYS][128], s_szKeyClass[RC_TEAM_KEYS][64];
 static int s_iKeyCount[RC_TEAM_KEYS];
+static bool s_bKeyLoad;			// a save is being loaded, its map is not up yet
+static char s_szKeyLoadMap[64];	// the map of the save loaded last (RcCoop_KeysRestore)
+
+static void RcCoopCopy( char *pszTo, const char *pszFrom, int size )
+{
+	strncpy( pszTo, pszFrom ? pszFrom : "", size - 1 );
+	pszTo[size - 1] = 0;
+}
 
 static int RcCoopKeySlot( const char *pszName )
 {
 	for ( int k = 0; k < RC_TEAM_KEYS; k++ )
 	{
-		if ( s_iszKeyName[k] && !strcmp( STRING( s_iszKeyName[k] ), pszName ) )
+		if ( s_szKeyName[k][0] && !strcmp( s_szKeyName[k], pszName ) )
 			return k;
 	}
 	return -1;
@@ -1000,22 +1010,22 @@ void RcCoop_KeyTaken( CBaseEntity *pKey )
 	// again it is the same key, not a second one for everyone (UNIk0z f589896)
 	if ( k >= 0 && s_iKeyCount[k] > 0 && pKey->pev->armorvalue == 666 )
 	{
-		g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: %s is back from the floor (%d)\n", STRING( s_iszKeyName[k] ), s_iKeyCount[k] ) );
+		g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: %s is back from the floor (%d)\n", s_szKeyName[k], s_iKeyCount[k] ) );
 		return;
 	}
 	if ( k < 0 )
 	{
-		for ( k = 0; k < RC_TEAM_KEYS && s_iszKeyName[k]; k++ )
+		for ( k = 0; k < RC_TEAM_KEYS && s_szKeyName[k][0]; k++ )
 			;
 		if ( k >= RC_TEAM_KEYS )
 			return;
-		s_iszKeyName[k] = pKey->pev->message;
-		s_iszKeyModel[k] = pKey->pev->model;
-		s_iszKeyClass[k] = pKey->pev->classname;
+		RcCoopCopy( s_szKeyName[k], STRING( pKey->pev->message ), sizeof( s_szKeyName[k] ) );
+		RcCoopCopy( s_szKeyModel[k], STRING( pKey->pev->model ), sizeof( s_szKeyModel[k] ) );
+		RcCoopCopy( s_szKeyClass[k], STRING( pKey->pev->classname ), sizeof( s_szKeyClass[k] ) );
 		s_iKeyCount[k] = 0;
 	}
 	s_iKeyCount[k]++;
-	g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: %s is the group's now (%d)\n", STRING( s_iszKeyName[k] ), s_iKeyCount[k] ) );
+	g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: %s is the group's now (%d)\n", s_szKeyName[k], s_iKeyCount[k] ) );
 }
 
 // CCofYesNo took the item from the player who used it: one fewer for the group, and from everyone
@@ -1039,7 +1049,16 @@ void RcCoop_KeyUsed( const char *pszItem )
 	}
 	g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: %s used, the group has %d\n", pszItem, s_iKeyCount[k] ) );
 	if ( s_iKeyCount[k] == 0 )
-		s_iszKeyName[k] = 0;
+		s_szKeyName[k][0] = 0;
+}
+
+static void RcCoopKeysClear( void )
+{
+	for ( int k = 0; k < RC_TEAM_KEYS; k++ )
+	{
+		s_szKeyName[k][0] = 0;
+		s_iKeyCount[k] = 0;
+	}
 }
 
 // B475: the map took every inventory item (cof_clearitems flag 1, Chapter 6's bag loss): the group forgets its keys,
@@ -1048,12 +1067,67 @@ void RcCoop_KeysForget( void )
 {
 	if ( !RcCoopRules() )
 		return;
-	for ( int k = 0; k < RC_TEAM_KEYS; k++ )
-	{
-		s_iszKeyName[k] = 0;
-		s_iKeyCount[k] = 0;
-	}
+	RcCoopKeysClear();
 	g_engfuncs.pfnServerPrint( "ReCoF co-op: the inventory was taken, the group's keys are gone\n" );
+}
+
+// B596: a new game (world.cpp ResetGlobalState) starts without the last game's keys, and so does a loaded one
+// (RestoreGlobalState), whose players bring theirs (RcCoop_KeysRestore)
+void RcCoop_KeysReset( bool bLoad )
+{
+	RcCoopKeysClear();
+	s_bKeyLoad = bLoad;
+	s_szKeyLoadMap[0] = 0;
+}
+
+// CBasePlayer::Restore (a save or a level change): the items without a real name that B596's bug put in the player's
+// slots go, and after a load his keys are the group's again
+void RcCoop_KeysRestore( CBasePlayer *pPlayer )
+{
+	if ( !RcCoopRules() )
+		return;
+	if ( s_bKeyLoad )
+		RcCoopCopy( s_szKeyLoadMap, STRING( gpGlobals->mapname ), sizeof( s_szKeyLoadMap ) );
+	s_bKeyLoad = false;
+	bool bLoad = s_szKeyLoadMap[0] && !strcmp( s_szKeyLoadMap, STRING( gpGlobals->mapname ) );
+	for ( int s = 1; s <= 6; s++ )
+	{
+		if ( !pPlayer->inventorySlot[s] )
+			continue;
+		const char *pszName = STRING( pPlayer->inventorySlot[s] );
+		int nName = strlen( pszName );
+		bool bBad = nName < 5 || stricmp( pszName + nName - 4, ".txt" );
+		for ( const unsigned char *p = (const unsigned char *)pszName; *p && !bBad; p++ )
+			bBad = *p < 32 || *p > 126;
+		if ( bBad )
+		{
+			pPlayer->inventorySlot[s] = 0;
+			pPlayer->inventorySlotModels[s] = 0;
+			pPlayer->inventorySlotClassname[s] = 0;
+			pPlayer->ClientinventorySlot[s] = 0;
+			g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: inventory slot %d held an item with no name, it is free again\n", s ) );
+			continue;
+		}
+		if ( !bLoad )
+			continue;
+		const char *pszClass = pPlayer->GetDescriptionFromItem( "classname", (char *)pszName );
+		if ( !pszClass || strcmp( pszClass, "item_key" ) )
+			continue;
+		int k = RcCoopKeySlot( pszName );
+		for ( int n = 0; k < 0 && n < RC_TEAM_KEYS; n++ )
+		{
+			if ( s_szKeyName[n][0] )
+				continue;
+			k = n;
+			RcCoopCopy( s_szKeyName[k], pszName, sizeof( s_szKeyName[k] ) );
+			s_szKeyModel[k][0] = 0;
+			RcCoopCopy( s_szKeyClass[k], "item_key", sizeof( s_szKeyClass[k] ) );
+			s_iKeyCount[k] = 0;
+		}
+		int nHas = RcCoopCopies( pPlayer, pszName );
+		if ( k >= 0 && s_iKeyCount[k] < nHas )
+			s_iKeyCount[k] = nHas;
+	}
 }
 
 // every second from Think: each living player gets the group's items he lacks (a newcomer, a respawn, the others
@@ -1062,9 +1136,9 @@ static void RcCoopSyncKeys( void )
 {
 	for ( int k = 0; k < RC_TEAM_KEYS; k++ )
 	{
-		if ( !s_iszKeyName[k] || s_iKeyCount[k] <= 0 )
+		if ( !s_szKeyName[k][0] || s_iKeyCount[k] <= 0 )
 			continue;
-		const char *pszName = STRING( s_iszKeyName[k] );
+		const char *pszName = s_szKeyName[k];
 		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 		{
 			CBaseEntity *pEnt = UTIL_PlayerByIndex( i );
@@ -1072,7 +1146,8 @@ static void RcCoopSyncKeys( void )
 				continue;
 			CBasePlayer *pPlayer = (CBasePlayer *)pEnt;
 			int n = RcCoopCopies( pPlayer, pszName );
-			while ( n < s_iKeyCount[k] && pPlayer->AddItemToInventory( s_iszKeyName[k], s_iszKeyModel[k], s_iszKeyClass[k] ) )
+			while ( n < s_iKeyCount[k] && !pPlayer->InventoryIsFull() && pPlayer->AddItemToInventory( ALLOC_STRING( s_szKeyName[k] ),
+				s_szKeyModel[k][0] ? ALLOC_STRING( s_szKeyModel[k] ) : 0, ALLOC_STRING( s_szKeyClass[k] ) ) )
 				n++;
 		}
 	}

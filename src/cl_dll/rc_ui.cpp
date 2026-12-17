@@ -125,6 +125,37 @@ vgui::Font *RcUiFont( int role )
 	return s_pRcUiFonts[role];
 }
 
+// B579: vgui.dll's Windows fonts keep the widths of 256 characters, and Font::getTextSize hands them each char as a
+// signed number, so every letter above 127 (an accent, a name in UTF-8) read up to 1536 bytes in front of the font's
+// own memory: a wrong width, or a crash when nothing is mapped there (cof-coop's reports, vgui.dll+0x20CBC). Every
+// VGUI1 text of the game goes through this one function of the class, so its entry in the class's table is replaced
+typedef void ( __fastcall *RcCharWide_t )( void *pPlat, int edx, int ch, int &a, int &b, int &c );
+static RcCharWide_t s_pfnRcCharWide = NULL;
+
+static void __fastcall RcCharWide( void *pPlat, int edx, int ch, int &a, int &b, int &c )
+{
+	s_pfnRcCharWide( pPlat, edx, ch & 0xFF, a, b, c );
+}
+
+void RcUiFontGuard( void )
+{
+	if ( s_pfnRcCharWide )
+		return;
+	vgui::Font *pFont = new vgui::Font( "Arial", 12, 0, 0, 400, false, false, false, false );	// kept by vgui.dll's list
+	void *pPlat = pFont->getPlat();
+	if ( !pPlat )
+		return;
+	void **pTable = *(void ***)pPlat;
+	// mov eax,[esp+4]; push esi; lea edx,[eax+eax*2+12h]; lea eax,[eax+eax*2]; mov esi,[ecx+edx*4]
+	static const unsigned char s_Code[] = { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8D, 0x54, 0x40, 0x12, 0x8D, 0x04, 0x40, 0x8B, 0x34, 0x91 };
+	DWORD old;
+	if ( memcmp( pTable[3], s_Code, sizeof( s_Code ) ) || !VirtualProtect( &pTable[3], sizeof( void * ), PAGE_EXECUTE_READWRITE, &old ) )
+		return;	// another vgui.dll
+	s_pfnRcCharWide = (RcCharWide_t)pTable[3];
+	pTable[3] = (void *)RcCharWide;
+	VirtualProtect( &pTable[3], sizeof( void * ), old, &old );
+}
+
 //-----------------------------------------------------------------------------
 // CRcUiButton
 //-----------------------------------------------------------------------------

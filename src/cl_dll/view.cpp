@@ -2172,6 +2172,7 @@ static void V_VrPassEnd( struct ref_params_s *pparams )
 void DLLEXPORT V_CalcRefdef( struct ref_params_s *pparams )
 {
 	RcProfScope prof( RCP_VIEW );	// ReCoF
+	RcGetPos_View( pparams->simorg );	// ReCoF (B594)
 
 	// ReCoF VR: each eye in its own pass (rc_vr.cpp)
 	if ( RcVR_Active() )

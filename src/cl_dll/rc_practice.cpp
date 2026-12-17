@@ -6,11 +6,20 @@
 //    it and sv_cheats are on, and puts it back after. The server sends every entity for it.
 //  - rc_disable_vgui hides the VGUI panels: notes, subtitles, menus and the HUD parts VGUI draws
 //    (vgui_TeamFortressViewport.cpp).
+// And getpos (B594), which needs no cheats: the map, where the player stands and what is under the crosshair.
 
 #include "hud.h"
 #include "cl_util.h"
 #include "cvardef.h"
+#include "cl_entity.h"
+#include "com_model.h"
+#include "ref_params.h"
+#include "pm_defs.h"
+#include "pmtrace.h"
+#include "event_api.h"
 #include "rc_client.h"
+
+extern vec3_t render_origin, render_angles;	// the view drawn last (view.cpp)
 
 static void RcPracticeCommands( void );
 
@@ -21,6 +30,7 @@ static cvar_t	*rc_disable_vgui;
 static cvar_t	*s_pCheats;
 static cvar_t	*s_pNovis;		// the engine's r_novis
 static bool		s_bNovisSet;	// rc_novis turned r_novis on
+static vec3_t	s_vecPlayer;	// where the player is, before the view code moves it (RcGetPos_View)
 
 void RcPractice_Init( void )
 {
@@ -100,8 +110,71 @@ static void RcForwardToServer_f( void )
 	gEngfuncs.pfnServerCmd( szLine );
 }
 
+// V_CalcRefdef, before anything changes simorg
+void RcGetPos_View( const float *simorg )
+{
+	VectorCopy( simorg, s_vecPlayer );
+}
+
+// getpos (B594): three lines to copy when telling someone where something is. The player's line has the same numbers
+// as rc_ch_get_pos (the middle of his box), but it comes from the client, so it works without cheats and for a guest
+// in co-op. The last line is the point in the middle of the screen and the model of what is there: *45 is a brush
+// entity's number in the map
+static void RcGetPos_f( void )
+{
+	const char *pszLevel = gEngfuncs.pfnGetLevelName();
+	cl_entity_t *pLocal = gEngfuncs.GetLocalPlayer();
+
+	if ( !pszLevel || !pszLevel[0] || !pLocal )
+	{
+		gEngfuncs.Con_Printf( "getpos: no map is running\n" );
+		return;
+	}
+
+	char szMap[64];
+	if ( !strnicmp( pszLevel, "maps/", 5 ) )
+		pszLevel += 5;
+	strncpy( szMap, pszLevel, sizeof( szMap ) - 1 );
+	szMap[sizeof( szMap ) - 1] = 0;
+	char *pszDot = strrchr( szMap, '.' );
+	if ( pszDot )
+		*pszDot = 0;
+
+	vec3_t angles;
+	gEngfuncs.GetViewAngles( (float *)angles );
+
+	gEngfuncs.Con_Printf( "map %s\n", szMap );
+	gEngfuncs.Con_Printf( "pos %.3f %.3f %.3f  angles %.2f %.2f\n", s_vecPlayer.x, s_vecPlayer.y, s_vecPlayer.z, angles.x, angles.y );
+
+	vec3_t forward, end;
+	pmtrace_t tr;
+	AngleVectors( render_angles, forward, NULL, NULL );
+	VectorMA( render_origin, 8192, forward, end );
+
+	memset( &tr, 0, sizeof( tr ) );
+	gEngfuncs.pEventAPI->EV_SetUpPlayerPrediction( false, true );
+	gEngfuncs.pEventAPI->EV_PushPMStates();
+	gEngfuncs.pEventAPI->EV_SetSolidPlayers( pLocal->index - 1 );
+	gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+	gEngfuncs.pEventAPI->EV_PlayerTrace( render_origin, end, PM_STUDIO_BOX, -1, &tr );
+	int iEnt = tr.fraction < 1 ? gEngfuncs.pEventAPI->EV_IndexFromTrace( &tr ) : 0;
+	gEngfuncs.pEventAPI->EV_PopPMStates();
+
+	if ( tr.startsolid || tr.fraction >= 1 )
+	{
+		gEngfuncs.Con_Printf( "looking at nothing solid\n" );
+		return;
+	}
+
+	cl_entity_t *pEnt = iEnt > 0 ? gEngfuncs.GetEntityByIndex( iEnt ) : NULL;
+	gEngfuncs.Con_Printf( "looking at %.3f %.3f %.3f  %s\n", tr.endpos[0], tr.endpos[1], tr.endpos[2],
+		pEnt && pEnt->model ? pEnt->model->name : "world" );
+}
+
 static void RcPracticeCommands( void )
 {
+	gEngfuncs.pfnAddCommand( "getpos", RcGetPos_f );
+
 	static const char *s_pszCommands[] = { "rc_ch_set_health", "rc_ch_set_pos", "rc_ch_set_pos_offset", "rc_ch_get_pos",
 		"rc_ch_set_vel", "rc_ch_set_vel_angles", "rc_set_angles", "rc_ch_set_angles", "rc_ch_give", "rc_ch_fire", "rc_ch_hurt" };	// rc_ch_give: B346, rc_ch_fire: B501, rc_ch_hurt: B507
 

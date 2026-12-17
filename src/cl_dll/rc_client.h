@@ -121,6 +121,7 @@ void RcDiscord_Shutdown( void );
 // while the wallhack is on (gl_renderer.cpp), DisableVgui whether the VGUI panels are hidden (the viewport)
 void RcPractice_Init( void );
 void RcPractice_Frame( void );
+void RcGetPos_View( const float *simorg );	// B594
 int RcWallhack( float *pflAlpha, int *pbAdditive );
 int RcDisableVgui( void );
 

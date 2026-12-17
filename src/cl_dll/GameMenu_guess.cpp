@@ -569,19 +569,26 @@ void CGameMenu::ParseCampaign_guess( char *pszFile, int index )
 		if ( !stricmp( token, "firstmap" ) )
 		{
 			pFile = gEngfuncs.COM_ParseFile( pFile, token );
-			strncpy( m_Campaigns_guess[index].szFirstMap, token, 64 );
+			// ReCoF (B591): ended (retail left 64 characters or more open, and sprintf ran on into the next field), and
+			// only a map's name: what follows it went to the console
+			strncpy( m_Campaigns_guess[index].szFirstMap, token, 63 );
+			m_Campaigns_guess[index].szFirstMap[63] = 0;
+			m_Campaigns_guess[index].szFirstMap[strcspn( m_Campaigns_guess[index].szFirstMap, " ;\"\r\n\t%" )] = 0;
 			m_Campaigns_guess[index].bValid = true;
 		}
 		else if ( !stricmp( token, "author" ) )
 		{
 			pFile = gEngfuncs.COM_ParseFile( pFile, token );
-			strncpy( m_Campaigns_guess[index].szAuthor, token, 64 );
+			strncpy( m_Campaigns_guess[index].szAuthor, token, 63 );	// ReCoF (B591)
+			m_Campaigns_guess[index].szAuthor[63] = 0;
 			m_Campaigns_guess[index].bValid = true;
 		}
 		else if ( !stricmp( token, "description" ) )
 		{
 			pFile = gEngfuncs.COM_ParseFile( pFile, token );
-			strncpy( m_Campaigns_guess[index].szDescription, token, 64 );
+			token[255] = 0;	// ReCoF (B591): a title, not a page
+			strncpy( m_Campaigns_guess[index].szDescription, token, 63 );
+			m_Campaigns_guess[index].szDescription[63] = 0;
 			m_Campaigns_guess[index].bValid = true;
 
 			if ( m_pCampaignButton_guess[index] )

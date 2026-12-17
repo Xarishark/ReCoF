@@ -8375,6 +8375,14 @@ void CBasePlayer :: FlashlightTurnOff( void )
 
 void CBasePlayer::GameStart( void )
 {
+	// ReCoF (B591): a first map's name that is a name; the .custom file could put commands after it
+	if ( szCustomCampaign && ( !UTIL_RcPlainName( szCustomCampaign ) || strlen( szCustomCampaign ) >= 64 ) )
+	{
+		g_engfuncs.pfnServerPrint( "ReCoF: the campaign's firstmap is not a map name\n" );
+		szCustomCampaign = NULL;
+		return;
+	}
+
 	if ( szCustomCampaign )
 	{
 		char szCommand[256];

@@ -33,6 +33,8 @@ typedef int ( PASCAL *RcRecvfrom_t )( SOCKET s, char *buf, int len, int flags, s
 
 enum { RCSN_OFF, RCSN_HOST, RCSN_JOIN };
 
+#define RC_COF_APPID	223710	// Cry of Fear on Steam
+
 static RcSteamPrint_t s_pfnPrint;
 static ISteamNetworkingUtils *s_pUtils;
 static ISteamNetworkingSockets *s_pSockets;
@@ -342,6 +344,9 @@ static char s_szLobbyJoined[64];	// the connect value this guest has followed
 static char s_szLobbyNote[96];		// the last thing that went wrong, for the panel
 static bool s_bLobbyWantPanel;		// Steam brought this player into a lobby: the menu shows it
 static RcSteamJoin_t s_pfnLobbyJoin;
+static uint64 s_ulInvite;			// B581: the lobby a friend invited this player to, 0 for none
+static char s_szInviteFrom[48];
+static DWORD s_dwInviteAt;
 
 static ISteamMatchmaking *RcMM( void )
 {
@@ -397,11 +402,13 @@ bool RcLobby_Create( void )
 
 void RcCoopMenu_LeaveForLobby( unsigned long long ulLobby );	// B421, rc_coopmenu.cpp
 void RcCoopMenu_BackToLobby( void );	// B546, rc_coopmenu.cpp
+void RcCoopMenu_Invited( const char *pszFrom );	// B581, rc_coopmenu.cpp
 
 void RcLobby_Join( unsigned long long ulLobby )
 {
 	if ( !ulLobby || !RcMM() )
 		return;
+	s_ulInvite = 0;	// B581
 	RcCoopMenu_LeaveForLobby( ulLobby );	// B421: from a game, to the menu where the lobby opens
 	if ( s_ulLobby == ulLobby )
 	{
@@ -534,6 +541,76 @@ bool RcLobby_Invite( void )
 	return true;
 }
 
+// B581: Invite friends only opened Steam's overlay, which a game started outside Steam does not have (through Proton
+// by the launcher, or with the overlay off), and nothing showed. The lobby lists the friends itself
+int RcLobby_Friends( RcFriend_t *pList, int max )
+{
+	if ( !s_ulLobby || !RcMM() || !RcFriends() )
+		return 0;
+	CSteamID lobby( s_ulLobby );
+	int nMembers = s_pMM->GetNumLobbyMembers( lobby ), nFriends = s_pFriends->GetFriendCount( k_EFriendFlagImmediate ), n = 0;
+	for ( int i = 0; i < nFriends; i++ )
+	{
+		CSteamID id = s_pFriends->GetFriendByIndex( i, k_EFriendFlagImmediate );
+		EPersonaState state = s_pFriends->GetFriendPersonaState( id );
+		if ( state == k_EPersonaStateOffline || state == k_EPersonaStateInvisible )
+			continue;
+		bool bIn = false;
+		for ( int m = 0; m < nMembers && !bIn; m++ )
+			bIn = s_pMM->GetLobbyMemberByIndex( lobby, m ) == id;
+		if ( bIn )
+			continue;
+
+		RcFriend_t f;
+		f.id = id.ConvertToUint64();
+		f.state = state == k_EPersonaStateBusy || state == k_EPersonaStateAway || state == k_EPersonaStateSnooze ? 0 : 1;
+		FriendGameInfo_t game;
+		if ( s_pFriends->GetFriendGamePlayed( id, &game ) && game.m_gameID.AppID() == RC_COF_APPID )
+			f.state = 2;
+		RcSteamName( s_pFriends->GetFriendPersonaName( id ), f.name, sizeof( f.name ) );
+
+		int at = n;
+		while ( at > 0 && ( pList[at - 1].state < f.state || ( pList[at - 1].state == f.state && _stricmp( pList[at - 1].name, f.name ) > 0 ) ) )
+			at--;
+		if ( at >= max )
+			continue;
+		if ( n < max )
+			n++;
+		memmove( &pList[at + 1], &pList[at], ( n - 1 - at ) * sizeof( RcFriend_t ) );
+		pList[at] = f;
+	}
+	return n;
+}
+
+// Steam sends it as a chat message with a Join button, and to the friend's game when it runs (LobbyInvite_t)
+bool RcLobby_InviteFriend( unsigned long long ulFriend )
+{
+	if ( !s_ulLobby || !RcMM() || !ulFriend )
+		return false;
+	bool bSent = s_pMM->InviteUserToLobby( CSteamID( s_ulLobby ), CSteamID( (uint64)ulFriend ) );
+	RcLog( "lobby: invite %s", bSent ? "sent" : "refused by Steam" );
+	return bSent;
+}
+
+unsigned long long RcLobby_Pending( char *pszName, int size )
+{
+	if ( !s_ulInvite )
+		return 0;
+	if ( s_ulInvite == s_ulLobby || GetTickCount() - s_dwInviteAt > 10 * 60 * 1000 )
+	{
+		s_ulInvite = 0;
+		return 0;
+	}
+	strncpy( pszName, s_szInviteFrom, size - 1 );
+	pszName[size - 1] = 0;
+	return s_ulInvite;
+}
+
+void RcLobby_ClearPending( void )
+{
+	s_ulInvite = 0;
+}
+
 // B547: the host's game has its address: the lobby's guests join it by themselves. "start" changes with every
 // game, so the same address (Steam keeps it for the whole session) is followed again for the next one
 static void RcLobbyPublish( void )
@@ -660,6 +737,26 @@ public:
 	virtual int GetCallbackSizeBytes() { return sizeof( GameLobbyJoinRequested_t ); }
 };
 
+// B581: a friend's invite, while this game runs: Steam shows it only in its overlay and chat, the menu asks here
+class RcLobbyInviteCallback : public CCallbackBase
+{
+public:
+	virtual void Run( void *pvParam )
+	{
+		LobbyInvite_t *p = (LobbyInvite_t *)pvParam;
+		if ( CGameID( p->m_ulGameID ).AppID() != RC_COF_APPID || !p->m_ulSteamIDLobby || p->m_ulSteamIDLobby == s_ulLobby )
+			return;
+		RcSteamName( RcFriends() ? s_pFriends->GetFriendPersonaName( CSteamID( p->m_ulSteamIDUser ) ) : NULL, s_szInviteFrom, sizeof( s_szInviteFrom ) );
+		s_ulInvite = p->m_ulSteamIDLobby;
+		s_dwInviteAt = GetTickCount();
+		RcLog( "lobby: invited to %I64u", s_ulInvite );
+		RcCoopMenu_Invited( s_szInviteFrom );
+	}
+	virtual void Run( void *pvParam, bool bIOFailure, SteamAPICall_t hSteamAPICall ) { Run( pvParam ); }
+	virtual int GetCallbackSizeBytes() { return sizeof( LobbyInvite_t ); }
+};
+
+static RcLobbyInviteCallback s_LobbyInvite;
 static RcLobbyEnterCallback s_LobbyEnter;
 static RcLobbyDataCallback s_LobbyData;
 static RcLobbyChatCallback s_LobbyChat;
@@ -991,6 +1088,7 @@ void RcSteamNet_InitCallbacks( RcSteamJoin_t pfnJoin )
 	pfnRegister( &s_LobbyData, LobbyDataUpdate_t::k_iCallback );
 	pfnRegister( &s_LobbyChat, LobbyChatUpdate_t::k_iCallback );
 	pfnRegister( &s_LobbyJoinRequest, GameLobbyJoinRequested_t::k_iCallback );
+	pfnRegister( &s_LobbyInvite, LobbyInvite_t::k_iCallback );	// B581
 	s_bJoinRegistered = true;
 }
 

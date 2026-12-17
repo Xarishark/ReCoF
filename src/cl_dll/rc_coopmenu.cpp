@@ -341,9 +341,15 @@ enum
 	RC_LOBBY_CAMP_PREV,
 	RC_LOBBY_CAMP_NEXT,
 	RC_LOBBY_SERVERS,	// B498
+	RC_LOBBY_FR_PREV,	// B581: the friends list's pages, and Steam's own list
+	RC_LOBBY_FR_NEXT,
+	RC_LOBBY_FR_STEAM,
+	RC_INVITE_YES,		// B581: an invite's answer
+	RC_INVITE_NO,
 	RC_LOBBY_SKILL = 30,	// + 0 to 3
 	RC_LOBBY_SET = 40,		// + 2 * the setting, + 1 for the next value
 	RC_LOBBY_SETMP = 60,	// B498: + 2 * the setting, + 1 for the next value
+	RC_LOBBY_FRIEND = 80,	// B581: + the row
 };
 
 // B412: the co-op settings: the host's rules (hl.dll rc_coop.cpp; the lobby passes them to rc_coop_start after the
@@ -405,6 +411,11 @@ struct RcLobbyCampaign_t
 	bool classic;	// B498: Cry of Fear's own multiplayer rules (rc_coop_mp), not story co-op
 };
 #define RC_MAX_CAMPAIGNS	64
+
+// B581: the friends list: rows on a page, friends at most, invites remembered
+#define RC_FRIEND_ROWS	10
+#define RC_FRIEND_MAX	200
+#define RC_FRIEND_ASKED	16
 
 // B498: Cry of Fear's own co-op games, the maps Host Server lists, in this order and under these names; any other
 // map of that list comes after them under its file name
@@ -501,6 +512,25 @@ public:
 			m_pMpValue[s]->setRcAlign( 1 );
 			m_iMp[s] = s_iRcSetMpDefault[s];
 		}
+
+		// B581: Invite friends, the friends online
+		m_pFriends = AddPage();
+		m_pFrCap = AddText( m_pFriends, "INVITE FRIENDS", RCF_LABEL, RCC_DIM );
+		m_pFrPage = AddText( m_pFriends, "", RCF_LABEL, RCC_DIM );
+		m_pFrPage->setRcAlign( 1 );
+		for ( int i = 0; i < RC_FRIEND_ROWS; i++ )
+		{
+			m_pFrName[i] = AddText( m_pFriends, "", RCF_BODY, RCC_TEXT );
+			m_pFrTag[i] = AddText( m_pFriends, "", RCF_LABEL, RCC_DIM );
+			m_pFrTag[i]->setRcAlign( 2 );
+			m_pFrInvite[i] = AddButton( m_pFriends, "Invite", CRcUiButton::STYLE_BOX, RCF_BUTTON, RC_LOBBY_FRIEND + i );
+			m_pFrInvite[i]->setRcCentred( true );
+		}
+		m_pFrPrev = AddButton( m_pFriends, "<", CRcUiButton::STYLE_BOX, RCF_BUTTON, RC_LOBBY_FR_PREV );
+		m_pFrNext = AddButton( m_pFriends, ">", CRcUiButton::STYLE_BOX, RCF_BUTTON, RC_LOBBY_FR_NEXT );
+		m_pFrSteam = AddButton( m_pFriends, "Steam's list", CRcUiButton::STYLE_BOX, RCF_BUTTON, RC_LOBBY_FR_STEAM );
+		m_nFriends = m_iFrPage = m_nAsked = 0;
+		m_dwFrRead = 0;
 
 		m_pStatus = AddText( m_pFrame, "", RCF_LABEL, RCC_DIM );
 		m_pStatus->setRcAlign( 1 );
@@ -661,6 +691,21 @@ public:
 	{
 		char szCmd[256];
 		bool bHost = Hosting();
+		if ( cmd >= RC_LOBBY_FRIEND && cmd < RC_LOBBY_FRIEND + RC_FRIEND_ROWS )	// B581
+		{
+			int i = m_iFrPage * RC_FRIEND_ROWS + cmd - RC_LOBBY_FRIEND;
+			if ( i < 0 || i >= m_nFriends || Asked( m_Friend[i].id ) )
+				return;
+			gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
+			if ( RcLobby_InviteFriend( m_Friend[i].id ) )
+			{
+				int a = m_nAsked++ % RC_FRIEND_ASKED;
+				m_ulAsked[a] = m_Friend[i].id;
+				m_dwAsked[a] = GetTickCount();
+			}
+			Refresh();
+			return;
+		}
 		if ( cmd >= RC_LOBBY_SKILL && cmd < RC_LOBBY_SKILL + 4 )
 		{
 			int iSkill = cmd - RC_LOBBY_SKILL + 1;
@@ -735,7 +780,20 @@ public:
 			RcLobby_Leave();
 			Close();
 			break;
-		case RC_LOBBY_INVITE:
+		case RC_LOBBY_INVITE:	// B581: this lobby's own list; again, back to the game
+			gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
+			m_iTab = m_iTab == 2 ? 0 : 2;
+			m_iFrPage = 0;
+			m_dwFrRead = 0;
+			Refresh();
+			break;
+		case RC_LOBBY_FR_PREV:
+		case RC_LOBBY_FR_NEXT:
+			gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
+			m_iFrPage += cmd == RC_LOBBY_FR_NEXT ? 1 : -1;
+			Refresh();
+			break;
+		case RC_LOBBY_FR_STEAM:
 			gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
 			if ( !RcLobby_Invite() )
 				m_pStatus->setRcText( "Steam's overlay is not available" );
@@ -869,8 +927,14 @@ public:
 
 		m_pTabGame->setRcSelected( m_iTab == 0 );
 		m_pTabSet->setRcSelected( m_iTab == 1 );
+		if ( m_iTab == 2 && iState != RCLOBBY_IN )
+			m_iTab = 0;
 		m_pGame->setVisible( m_iTab == 0 );
 		m_pSet->setVisible( m_iTab == 1 );
+		m_pFriends->setVisible( m_iTab == 2 );
+		m_pInvite->setRcText( m_iTab == 2 ? "Back to the game" : "Invite friends" );
+		if ( m_iTab == 2 )
+			RefreshFriends();
 
 		m_pCampName->setRcText( bContinue ? "From the save" : pszCampaign[0] ? pszCampaign : "Main campaign" );
 		m_pCampName->setRcColor( bContinue ? RCC_DISABLED : RCC_TEXT );
@@ -942,6 +1006,63 @@ public:
 		m_pStart->setVisible( bHost || pszConnect[0] );
 	}
 
+	// B581: the friends online, read again every 3 s while the page shows
+	void RefreshFriends( void )
+	{
+		if ( !m_dwFrRead || GetTickCount() - m_dwFrRead > 3000 )
+		{
+			m_nFriends = RcLobby_Friends( m_Friend, RC_FRIEND_MAX );
+			m_dwFrRead = GetTickCount() | 1;
+		}
+		int nPages = ( m_nFriends + RC_FRIEND_ROWS - 1 ) / RC_FRIEND_ROWS;
+		if ( m_iFrPage >= nPages )
+			m_iFrPage = nPages - 1;
+		if ( m_iFrPage < 0 )
+			m_iFrPage = 0;
+		static const char *s_pszState[3] = { "Away", "Online", "In Cry of Fear" };
+		for ( int r = 0; r < RC_FRIEND_ROWS; r++ )
+		{
+			int i = m_iFrPage * RC_FRIEND_ROWS + r;
+			bool bShown = i < m_nFriends;
+			m_pFrName[r]->setVisible( bShown || r == 0 );
+			m_pFrTag[r]->setVisible( bShown );
+			m_pFrInvite[r]->setVisible( bShown );
+			if ( !bShown )
+			{
+				if ( r == 0 )	// an empty list
+				{
+					m_pFrName[r]->setRcText( "None of your Steam friends is online" );
+					m_pFrName[r]->setRcColor( RCC_DIM );
+				}
+				continue;
+			}
+			bool bAsked = Asked( m_Friend[i].id );
+			m_pFrName[r]->setRcText( m_Friend[i].name );
+			m_pFrName[r]->setRcColor( RCC_TEXT );
+			m_pFrTag[r]->setRcText( s_pszState[m_Friend[i].state] );
+			m_pFrInvite[r]->setRcText( bAsked ? "Invited" : "Invite" );
+			m_pFrInvite[r]->setRcDisabled( bAsked );
+		}
+		char sz[32];
+		_snprintf( sz, sizeof( sz ) - 1, "%d of %d", m_iFrPage + 1, nPages );
+		sz[sizeof( sz ) - 1] = 0;
+		m_pFrPage->setRcText( sz );
+		m_pFrPage->setVisible( nPages > 1 );
+		m_pFrPrev->setVisible( m_iFrPage > 0 );
+		m_pFrNext->setVisible( m_iFrPage + 1 < nPages );
+	}
+
+	// invited less than 20 s ago
+	bool Asked( unsigned long long id )
+	{
+		for ( int a = 0; a < m_nAsked && a < RC_FRIEND_ASKED; a++ )
+		{
+			if ( m_ulAsked[a] == id && GetTickCount() - m_dwAsked[a] < 20000 )
+				return true;
+		}
+		return false;
+	}
+
 	void Layout( void )
 	{
 		m_flScale = RcUiScale();
@@ -961,6 +1082,20 @@ public:
 		int by = H - RcUiS( 20 ) - RcUiS( 34 );
 		m_pGame->setBounds( 0, top, W, by - RcUiS( 34 ) - top );
 		m_pSet->setBounds( 0, top, W, by - RcUiS( 34 ) - top );
+		m_pFriends->setBounds( 0, top, W, by - RcUiS( 34 ) - top );	// B581
+		m_pFrCap->setBounds( pad, 0, cw, RcUiS( 20 ) );
+		int fy = RcUiS( 24 ), iw = RcUiS( 100 ), tw = RcUiS( 150 );
+		for ( int i = 0; i < RC_FRIEND_ROWS; i++, fy += RcUiS( 32 ) )
+		{
+			m_pFrName[i]->setBounds( pad, fy, cw - iw - tw - 2 * gap, RcUiS( 28 ) );
+			m_pFrTag[i]->setBounds( W - pad - iw - gap - tw, fy, tw, RcUiS( 28 ) );
+			m_pFrInvite[i]->setBounds( W - pad - iw, fy, iw, RcUiS( 28 ) );
+		}
+		fy += RcUiS( 6 );
+		m_pFrPrev->setBounds( pad, fy, RcUiS( 34 ), RcUiS( 28 ) );
+		m_pFrPage->setBounds( pad + RcUiS( 34 ), fy, RcUiS( 90 ), RcUiS( 28 ) );
+		m_pFrNext->setBounds( pad + RcUiS( 124 ), fy, RcUiS( 34 ), RcUiS( 28 ) );
+		m_pFrSteam->setBounds( W - pad - RcUiS( 140 ), fy, RcUiS( 140 ), RcUiS( 28 ) );
 
 		// the Game tab
 		int y = 0;
@@ -1121,7 +1256,112 @@ private:
 	int m_iMp[RC_SETMP];	// each setting's value, as an index into its list
 	bool m_bLaidClassic;	// the settings tab shows the rows of Cry of Fear's own games
 	int m_iW, m_iServersY, m_iServersX[2];
+	// B581: Invite friends
+	Panel *m_pFriends;
+	CRcUiText *m_pFrCap, *m_pFrPage, *m_pFrName[RC_FRIEND_ROWS], *m_pFrTag[RC_FRIEND_ROWS];
+	CRcUiButton *m_pFrInvite[RC_FRIEND_ROWS], *m_pFrPrev, *m_pFrNext, *m_pFrSteam;
+	RcFriend_t m_Friend[RC_FRIEND_MAX];
+	int m_nFriends, m_iFrPage, m_nAsked;
+	unsigned long long m_ulAsked[RC_FRIEND_ASKED];
+	DWORD m_dwAsked[RC_FRIEND_ASKED], m_dwFrRead;
 };
+
+// B581: a friend's invite, on the main menu over everything: who it is from, Join and Not now
+class CRcInvitePanel : public CRcUiFrame
+{
+public:
+	CRcInvitePanel() : CRcUiFrame( "Co-op invite", 0, 0, 10, 10 )
+	{
+		m_pText = new CRcUiText( "", 0, 0, 10, 10, RCF_BODY, RCC_TEXT );
+		m_pText->setRcAlign( 1 );
+		m_pText->setParent( this );
+		m_pYes = new CRcUiButton( "Join", 0, 0, 10, 10, CRcUiButton::STYLE_PRIMARY, RCF_BUTTON );
+		m_pYes->setRcCentred( true );
+		m_pYes->setParent( this );
+		m_pYes->addActionSignal( new CRcCoopHandler( RC_INVITE_YES ) );
+		m_pNo = new CRcUiButton( "Not now", 0, 0, 10, 10, CRcUiButton::STYLE_BOX, RCF_BUTTON );
+		m_pNo->setRcCentred( true );
+		m_pNo->setParent( this );
+		m_pNo->addActionSignal( new CRcCoopHandler( RC_INVITE_NO ) );
+		setVisible( false );
+	}
+
+	void Show( const char *pszFrom )
+	{
+		char sz[96];
+		_snprintf( sz, sizeof( sz ) - 1, "%s invites you to play co-op", pszFrom );
+		sz[sizeof( sz ) - 1] = 0;
+		m_pText->setRcText( sz );
+		int W = RcUiS( 440 ), H = bandTall() + RcUiS( 116 ), bw = RcUiS( 130 );
+		setBounds( ( ScreenWidth - W ) / 2, RcUiS( 60 ), W, H );
+		m_pText->setBounds( RcUiS( 16 ), bandTall() + RcUiS( 18 ), W - RcUiS( 32 ), RcUiS( 28 ) );
+		m_pNo->setBounds( W / 2 - bw - RcUiS( 6 ), bandTall() + RcUiS( 62 ), bw, RcUiS( 34 ) );
+		m_pYes->setBounds( W / 2 + RcUiS( 6 ), bandTall() + RcUiS( 62 ), bw, RcUiS( 34 ) );
+		setParent( gViewPort );	// the last child is drawn over the lobby
+		setVisible( true );
+		gViewPort->UpdateCursorState();
+	}
+
+	void Hide( void )
+	{
+		setVisible( false );
+		gViewPort->UpdateCursorState();
+	}
+
+private:
+	CRcUiText *m_pText;
+	CRcUiButton *m_pYes, *m_pNo;
+};
+
+static CRcInvitePanel *s_pRcInvite;
+static unsigned long long s_ulRcInviteShown;
+
+// each frame (RcCoop_Frame): on the main menu the invite shows until it is answered, taken through Steam or ten
+// minutes old
+void RcCoopMenu_InviteFrame( void )
+{
+	char szFrom[48];
+	const char *pszLevel = gEngfuncs.pfnGetLevelName();
+	bool bMenu = gViewPort && pszLevel && strstr( pszLevel, "game_menu" );
+	unsigned long long ulLobby = bMenu ? RcLobby_Pending( szFrom, sizeof( szFrom ) ) : 0;
+	if ( !ulLobby )
+	{
+		if ( s_pRcInvite && s_pRcInvite->isVisible() )
+			s_pRcInvite->Hide();
+		s_ulRcInviteShown = 0;
+		return;
+	}
+	if ( s_ulRcInviteShown == ulLobby && s_pRcInvite && s_pRcInvite->isVisible() )
+		return;
+	if ( !s_pRcInvite )
+		s_pRcInvite = new CRcInvitePanel();
+	s_ulRcInviteShown = ulLobby;
+	gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
+	s_pRcInvite->Show( szFrom );
+}
+
+// the invite arrived (rc_steamnet.cpp): in a level there is no cursor to answer it with, so a line says where
+void RcCoopMenu_Invited( const char *pszFrom )
+{
+	const char *pszLevel = gEngfuncs.pfnGetLevelName();
+	if ( !pszLevel || !pszLevel[0] || strstr( pszLevel, "game_menu" ) )
+		return;
+	static char s_szText[128];
+	_snprintf( s_szText, sizeof( s_szText ) - 1, "%s invites you to play co-op: answer on the main menu", pszFrom );
+	s_szText[sizeof( s_szText ) - 1] = 0;
+	static client_textmessage_t s_Msg;
+	memset( &s_Msg, 0, sizeof( s_Msg ) );
+	s_Msg.r1 = s_Msg.g1 = s_Msg.b1 = 220;
+	s_Msg.a1 = 255;
+	s_Msg.x = -1;
+	s_Msg.y = 0.15f;
+	s_Msg.fadein = s_Msg.fadeout = 0.3f;
+	s_Msg.holdtime = 6;
+	s_Msg.pName = "rc_invite";
+	s_Msg.pMessage = s_szText;
+	gHUD.m_Message.MessageAdd( &s_Msg );
+	gEngfuncs.Con_Printf( "ReCoF co-op: %s\n", s_szText );
+}
 
 void CRcCoopHandler::actionPerformed( Panel *panel )
 {
@@ -1129,6 +1369,18 @@ void CRcCoopHandler::actionPerformed( Panel *panel )
 	{
 		s_pRcPanel = new CRcCoopPanel();
 		s_pRcPanel->setParent( gViewPort );
+	}
+	if ( m_cmd == RC_INVITE_YES || m_cmd == RC_INVITE_NO )	// B581
+	{
+		char szFrom[48];
+		unsigned long long ulLobby = RcLobby_Pending( szFrom, sizeof( szFrom ) );
+		gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
+		RcLobby_ClearPending();
+		if ( s_pRcInvite )
+			s_pRcInvite->Hide();
+		if ( m_cmd == RC_INVITE_YES && ulLobby )
+			RcLobby_Join( ulLobby );	// the menu shows the lobby (RcLobby_WantPanel)
+		return;
 	}
 	if ( m_cmd == RC_LOBBY_OPEN )
 	{
@@ -1144,7 +1396,7 @@ void CRcCoopHandler::actionPerformed( Panel *panel )
 // TeamFortressViewport::UpdateCursorState: the panel needs the mouse cursor
 bool RcCoopMenu_Visible( void )
 {
-	return s_pRcPanel && s_pRcPanel->isVisible();
+	return ( s_pRcPanel && s_pRcPanel->isVisible() ) || ( s_pRcInvite && s_pRcInvite->isVisible() );	// B581
 }
 
 // rc_coop_launchoptions: prints the Steam launch options the panel copies (B395)

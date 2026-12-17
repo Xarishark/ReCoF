@@ -25,6 +25,7 @@
 #include "rc_bones.h"	// ReCoF (B339)
 #include "rc_steamnet.h"	// co-op spike
 #include "net_api.h"
+#include "com_model.h"	// B585
 #include <stdarg.h>
 
 #ifndef M_PI
@@ -1327,6 +1328,11 @@ float RcViewCullSize( float viewsize )
 int RcViewmodelFovBegin( void )
 {
 	if ( !rc_viewmodel_fov || rc_viewmodel_fov->value <= 0 || !gl.IsGLAllowed() )
+		return 0;
+
+	// B585: the rifle's scope is a view model made to cover the zoomed view, so it keeps the view's field of view
+	cl_entity_t *pView = gEngfuncs.GetViewModel();
+	if ( pView && pView->model && strstr( pView->model->name, "v_rifle_scope" ) )
 		return 0;
 
 	float fov = RcWideFov( rc_viewmodel_fov->value );	// B557: the weapon as on a 16:9 screen

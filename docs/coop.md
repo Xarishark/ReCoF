@@ -61,6 +61,7 @@ Every player needs the same ReCoF build and Steam running.
 | `rc_coop_respawn_time` | 10 | seconds before a dead player comes back with his things; 0 keeps Cry of Fear's rule |
 | `rc_coop_autosave` | 1 | saves `coop_auto` once everyone is in on each new level |
 | `rc_coop_monster_health` | 25 | percent more monster health for each player beyond the first, at most double; 0 for single player's |
+| `rc_coop_unlag` | 1 | a guest's shots and blows count where he sees the monsters (his ping and the 0.1 s the models glide); 0 where the host has them (B583) |
 | `rc_coop_skip_vote` | 1 | 1 lets the guests skip a scene once every player watching it has pressed Enter; 0 only the host skips |
 
 The game's four difficulties are the presets: `rc_coop_preset easy`, `normal`, `hard` or `nightmare` sets the difficulty and its co-op rules, and `rc_coop_preset` alone shows them. Easy: back 5 s after dying, monsters as for one player. Normal: the table above. Hard: back after 20 s, monsters 40% tougher for each friend. Nightmare: Cry of Fear's own death rule, tape recorders only (a tape each), monsters 50% tougher for each friend, and nightmare's lower stamina for everyone. Every co-op save keeps the difficulty and the rules it was played with, and loading it sets them again.

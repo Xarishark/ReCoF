@@ -7073,10 +7073,16 @@ void CBasePlayer::PostThink()
 	}
 
 	// do weapon stuff
+	extern void RcCoop_UnlagBegin( CBasePlayer *pPlayer );
+	extern void RcCoop_UnlagEnd( void );
+	RcCoop_UnlagBegin( this );	// ReCoF story co-op (B583): the monsters where this guest sees them (rc_coop.cpp)
+
 	ItemPostFrame( );
 
 	if ( RcDualFor( this ).HasDualWeapon( this ) )
 		RcDualFor( this ).WeaponThink( this );
+
+	RcCoop_UnlagEnd();
 
 	if ( FBitSet( pev->flags, FL_ONGROUND ) && pev->health > 0 && m_flFallVelocity > 175 && m_flFallVelocity < 350 )
 	{

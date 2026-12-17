@@ -36,7 +36,7 @@ Every player needs the same ReCoF build and Steam running.
 - **Stuck?** `rc_unstuck` in the console puts you next to a living teammate (not while down, in a scene, on a ladder or in a door; once every 10 seconds).
 - **Pause.** Only the host pauses (his menu pauses everyone); a guest's menu pauses nobody.
 - **Simon, not a police officer.** Simon's voice, hints, dual wield, the slow walk at low health and the map's own sky, as in single player. In story co-op the players are Simon: his body, his voice and his arms on the weapons, unless the host picks the police officers (`rc_coop_simon`); Cry of Fear's own co-op games keep their police officers. The game has no Simon model made for players, so ReCoF makes one at the first start from the game's own files (the officer's skeleton and animations with Simon's body from the cutscene model) into `models/player/simon/simon.mdl`.
-- **A team wipe** brings everyone back at the level's start with their things, without restarting the map.
+- **A team wipe** brings everyone back where the group came into the level, or where its last scene or one-way passage took it, with their things and without restarting the map (B578).
 - **Story effects for everyone.** A weapon the map hands to Simon (the camera in the c_nightmare dream), objectives, on-screen texts, grey fades, rain changes and the phone going dead reach every player (the music already did), and so do the keypad code note, the boss bar and the end of the wheelchair ride.
 - **The one who set it off.** Story entities written for one player act on the player who set them off, not the host: a button unlocked with an item, the c_basement keypad, the strangle scene, the look-at scares, the doctor duel's and the sledgehammer Book Simon's triggers.
 - **Voices come from the teammate.** In story co-op a teammate's voice comes from where he stands, fades out with distance (silent at `rc_voice_range` units, 1400) and sounds muffled behind a wall (`rc_voice_wall` percent of its volume, 10). `rc_voice_3d 0` brings back the flat retail voice; `voice_showchannels 1` prints where each voice plays. The room's echo does not reach voices yet.
@@ -74,7 +74,7 @@ These are server settings: they live in the host's game, so the host's value app
 - The per-map rules not needed so far: c_intro's logo spacing, c_subway2st1's older fuses (the group's keys are used up for everyone), the boss fights' start at their bar (players respawn during them), and the rest of the places where the story only looks at the first player (G7): sounds played "from the player".
 - Matching a returning player to his saved slot by Steam ID (by name today; names are the players' Steam names).
 - The voice's room echo, push to talk tuning, Simon's phone as a radio, and monsters that hear voices (decisions 13 to 18).
-- A death trigger (cof_killplayer) kills the whole group, which brings everyone back at the level's start (a team wipe); single player's death is the same restart for Simon.
+- A death trigger (cof_killplayer) kills the whole group, which brings everyone back as after any team wipe; single player's death is the same restart for Simon.
 
 ## Tested
 

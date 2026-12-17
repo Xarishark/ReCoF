@@ -161,6 +161,9 @@ CHalfLifeStoryCoop::CHalfLifeStoryCoop()
 	m_flHoldMsg = 0;
 	m_iExitGone = 0;
 	m_flExitGone = -1;
+	m_bCheckpoint = false;	// B578
+	m_vecCheckpoint = g_vecZero;
+	m_flCheckpointYaw = 0;
 	for ( int i = 0; i < 33; i++ )
 	{
 		m_bHeld[i] = false;
@@ -502,6 +505,7 @@ static void RcCoopSyncKeys( void );
 static void RcCoopSyncCodes( void );
 static void RcCoopSyncNightmare( void );	// B396
 static void RcCoopDoorWaitFrame( void );	// B550
+static void RcCoopCheckpoint( CHalfLifeStoryCoop *pRules, CBaseEntity *pEnt, const char *pszWhy );	// B578
 static float s_flRcNextKeySync;
 
 void CHalfLifeStoryCoop::Think( void )
@@ -734,6 +738,12 @@ void CHalfLifeStoryCoop::Think( void )
 		}
 		m_bWasAlive[i] = bAlive;
 
+		// B578: the first player standing in the level, outside its arrival scenes: a wiped group comes back there (the
+		// level's own start can be the room of another scene, as c_nightmare4's)
+		if ( !m_bCheckpoint && bAlive && !bLoading && !g_bRcHolding && RcCoopPresent( pEnt ) && !pPl->IsInCutscene() && !pPl->pDeathScene &&
+			!pPl->IsOnLadder() && !pPl->b_GoingThroughADoor && ( pEnt->pev->flags & FL_ONGROUND ) && pEnt->pev->groundentity == INDEXENT( 0 ) )
+			RcCoopCheckpoint( this, pEnt, "the arrival" );
+
 		// G2: a player who arrived inside an exit (the way back, often) arms its exits once he has stood outside all
 		if ( !m_bArmed[i] && !bLoading )
 		{
@@ -897,6 +907,16 @@ static void RcCoopGather( CBaseEntity *pTrigger, CBaseEntity *pActivator )
 // there and arm the exits only after standing outside them (B463)
 static void RcCoopGatherTo( CBaseEntity *pAnchor, const char *pszWhy, bool bWatchers );
 
+// B578: a wiped group comes back where pEnt stands now (CHalfLifeStoryCoop::GetPlayerSpawnSpot)
+static void RcCoopCheckpoint( CHalfLifeStoryCoop *pRules, CBaseEntity *pEnt, const char *pszWhy )
+{
+	pRules->m_bCheckpoint = true;
+	pRules->m_vecCheckpoint = pEnt->pev->origin;
+	pRules->m_flCheckpointYaw = pEnt->pev->angles.y;
+	g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: a wiped group comes back at %.0f %.0f %.0f (%s)\n", pEnt->pev->origin.x, pEnt->pev->origin.y,
+		pEnt->pev->origin.z, pszWhy ) );
+}
+
 void RcCoop_GatherTo( CBaseEntity *pAnchor, const char *pszWhy )
 {
 	RcCoopGatherTo( pAnchor, pszWhy, false );
@@ -908,6 +928,8 @@ static void RcCoopGatherTo( CBaseEntity *pAnchor, const char *pszWhy, bool bWatc
 	CHalfLifeStoryCoop *pRules = RcCoopRules();
 	if ( !pRules || !pAnchor || !pAnchor->IsPlayer() )
 		return;
+	if ( pAnchor->IsAlive() )
+		RcCoopCheckpoint( pRules, pAnchor, pszWhy );	// B578: past a way that closes
 	for ( int i = 1; i <= gpGlobals->maxClients && i <= 32; i++ )
 	{
 		CBaseEntity *pEnt = UTIL_PlayerByIndex( i );
@@ -1200,6 +1222,9 @@ void RcCoop_TeleportFollow( CBasePlayer *pMoved, CBaseEntity *pCaller )
 			return;
 		}
 	}
+
+	// B578: the place left may be a sealed scene room (c_roofs2, c_basement), so a wiped group comes back here
+	RcCoopCheckpoint( pRules, pMoved, "a teleport" );
 
 	// the destination is taken by a teammate who came the same way before: step beside him
 	for ( int j = 1; j <= gpGlobals->maxClients; j++ )
@@ -1872,6 +1897,26 @@ edict_t *CHalfLifeStoryCoop::GetPlayerSpawnSpot( CBasePlayer *pPlayer )
 
 	if ( !pAnchor )
 	{
+		// B578: the whole group died: where the level or its last group teleport put it, on free ground
+		if ( m_bCheckpoint && !FNullEnt( pStart ) )
+		{
+			Vector vecBack = m_vecCheckpoint;
+			if ( !RcCoopSpotFree( vecBack, vecBack, pPlayer->edict() ) )
+				vecBack = RcCoopAnyFreeSpot( m_vecCheckpoint, pPlayer->edict() );
+			if ( vecBack != m_vecCheckpoint || RcCoopSpotFree( vecBack, vecBack, pPlayer->edict() ) )
+			{
+				pPlayer->pev->origin = vecBack + Vector( 0, 0, 1 );
+				pPlayer->pev->v_angle = g_vecZero;
+				pPlayer->pev->velocity = g_vecZero;
+				pPlayer->pev->angles = Vector( 0, m_flCheckpointYaw, 0 );
+				pPlayer->pev->punchangle = g_vecZero;
+				pPlayer->pev->fixangle = TRUE;
+				pPlayer->m_vPreviousOrigin = pPlayer->pev->origin;
+				g_engfuncs.pfnServerPrint( UTIL_VarArgs( "ReCoF co-op: %s comes back where the group was last\n", STRING( pPlayer->pev->netname ) ) );
+				return pStart;
+			}
+		}
+
 		// the first player: the start single player uses
 		if ( FNullEnt( pStart ) )
 			return CHalfLifeMultiplay::GetPlayerSpawnSpot( pPlayer );

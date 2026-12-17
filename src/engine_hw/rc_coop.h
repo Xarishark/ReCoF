@@ -13,6 +13,7 @@ void RcCoop_Loaded( void );	// Host_Load: the saved players wait for their clien
 int RcCoop_GuestPause( void );	// the pause commands: a guest may not pause a story co-op game
 void RcCoop_SkipPhysics( void );	// SV_Frame: the host's scene skip runs the server fast
 void RcCoop_PickSlot( char *name, int *pslot, struct client_s **ppClient );	// SV_ConnectClient: a returning player's own slot after a load
+void RcCoop_DrawChat( void );	// SCR_UpdateScreen: the chat line being typed (B580)
 void RcCoop_Disconnect_f( void );	// the disconnect command: CL_Disconnect_f, and a co-op guest does not connect again
 
 #endif

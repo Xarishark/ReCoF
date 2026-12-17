@@ -39,6 +39,12 @@ are char arrays here instead.
 #include "client.h"
 #include "sound.h"
 #include "world.h"
+#include "vid.h"
+#include "draw.h"
+#include "keys.h"
+#include "console.h"
+#include "screen.h"
+#include "vgui_int.h"
 #include "rc_coop.h"
 
 #define RC_MAX_CLIENTS	32
@@ -441,6 +447,35 @@ void RcVoice_Filter( int iChannel, short *pSamples, int nSamples )
 		pSamples[i] = (short)( ( y * g ) >> 8 );
 	}
 	rc_iVoiceY[iChannel] = y;
+}
+
+// B580: the line typed after messagemode (the Chat message key). The engine draws it with the console's newest lines
+// (Con_DrawNotify), and Cry of Fear's screen code calls that only with developer on, so players typed blind. Here the
+// line alone, just above the received chat lines, which client.dll draws down from the middle of the screen
+// (HUDControl_guess.cpp); multiplayer only
+extern char		chat_buffer[];
+extern char		message_type[];
+extern int		chat_bufferlen;
+static char rc_szChatColon[] = ": ";
+
+void RcCoop_DrawChat( void )
+{
+	int	x, y, skip, show;
+
+	if ( key_dest != key_message || cls.state != ca_active || cl.maxclients <= 1 )
+		return;
+
+	clearnotify = 0;
+	scr_copytop = 1;
+	Draw_ResetTextColor();
+
+	show = vid.width / 12;	// the end of a long line
+	skip = chat_bufferlen > show ? chat_bufferlen - show : 0;
+	y = vid.height / 2 - VGUI2_GetFontTall( VGUI2_GetConsoleFont() ) - 4;
+	x = Draw_String( 8, y, message_type );
+	x = Draw_String( x, y, rc_szChatColon );
+	x = Draw_String( x, y, chat_buffer + skip );
+	Draw_Character( x + 1, y, 10 + ( (int)( con_cursorspeed * realtime ) & 1 ), VGUI2_GetConsoleFont() );
 }
 
 // the console's and the menu's disconnect: the user leaves, so a story co-op guest's game does not connect again to the

@@ -1274,6 +1274,9 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	{
 		g_pevLastInflictor = pevInflictor;
 
+		extern void RcScript_MonsterKilled( CBaseEntity *pMonster, entvars_t *pevAttacker );
+		RcScript_MonsterKilled( this, pevAttacker );	// ReCoF (B593): campaign scripts
+
 		if ( m_bFrozenByCamera )
 		{
 			m_bFrozenByCamera = false;

@@ -3720,6 +3720,11 @@ void CBasePlayer::PlayerUse ( void )
 			if ( caps & FCAP_CONTINUOUS_USE )
 				m_afPhysicsFlags |= PFLAG_USING;
 
+			if ( m_afButtonPressed & IN_USE )
+			{
+				extern void RcScript_PlayerUse( CBasePlayer *pPlayer, CBaseEntity *pUsed );
+				RcScript_PlayerUse( this, pObject );	// ReCoF (B593): campaign scripts
+			}
 			pObject->Use( this, this, USE_SET, 1 );
 
 			if ( !( caps & FCAP_CONTINUOUS_USE ) )

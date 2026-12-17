@@ -2524,6 +2524,8 @@ BOOL UTIL_IsValidEntity( edict_t *pent )
 
 void UTIL_PrecacheOther( const char *szClassname )
 {
+	extern void RcScript_NoteClass( const char *pszClass );
+	RcScript_NoteClass( szClassname );	// ReCoF (B593): campaign scripts may create it
 	edict_t	*pent;
 
 	pent = CREATE_NAMED_ENTITY( MAKE_STRING( szClassname ) );
@@ -3088,6 +3090,43 @@ void CSave :: WriteFunction( const char* cname, const char *pname, const int *da
 		ALERT( at_error, "Member \"%s\" of \"%s\" contains an invalid function pointer %p!", pname, cname, *data );
 }
 
+
+// ReCoF (B593): an entity variable as text, for campaign scripts; false when there is none of that name
+bool UTIL_RcEntvar( entvars_t *pev, const char *pszName, char *pszOut, int len )
+{
+	for ( int i = 0; i < ENTVARS_COUNT; i++ )
+	{
+		TYPEDESCRIPTION *pField = &gEntvarsDescription[i];
+		if ( !pField->fieldName || stricmp( pField->fieldName, pszName ) )
+			continue;
+		const void *p = (const char *)pev + pField->fieldOffset;
+		const float *v = (const float *)p;
+		switch ( pField->fieldType )
+		{
+		case FIELD_MODELNAME:
+		case FIELD_SOUNDNAME:
+		case FIELD_STRING:
+			_snprintf( pszOut, len, "%s", STRING( *(const int *)p ) );
+			break;
+		case FIELD_TIME:
+		case FIELD_FLOAT:
+			_snprintf( pszOut, len, "%g", *v );
+			break;
+		case FIELD_INTEGER:
+			_snprintf( pszOut, len, "%d", *(const int *)p );
+			break;
+		case FIELD_POSITION_VECTOR:
+		case FIELD_VECTOR:
+			_snprintf( pszOut, len, "%g %g %g", v[0], v[1], v[2] );
+			break;
+		default:
+			return false;
+		}
+		pszOut[len - 1] = 0;
+		return true;
+	}
+	return false;
+}
 
 void EntvarsKeyvalue( entvars_t *pev, KeyValueData *pkvd )
 {

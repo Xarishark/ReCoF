@@ -358,6 +358,8 @@ void AddAmmoNameToAmmoRegistry( const char *szAmmoname )
 // Precaches the weapon and queues the weapon info for sending to clients
 void UTIL_PrecacheOtherWeapon( const char *szClassname )
 {
+	extern void RcScript_NoteClass( const char *pszClass );
+	RcScript_NoteClass( szClassname );	// ReCoF (B593): campaign scripts may give it
 	edict_t	*pent;
 
 	pent = CREATE_NAMED_ENTITY( MAKE_STRING( szClassname ) );

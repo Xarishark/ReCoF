@@ -435,10 +435,16 @@ void CGlobalState::ClearStates( void )
 }
 
 
+// ReCoF (B593): the campaign scripts' Store goes with the global states (rc_script.cpp)
+extern void RcScript_StoreReset( void );
+extern void RcScript_StoreSave( CSave &save );
+extern void RcScript_StoreRestore( CRestore &restore, SAVERESTOREDATA *pSaveData );
+
 void SaveGlobalState( SAVERESTOREDATA *pSaveData )
 {
 	CSave saveHelper( pSaveData );
 	gGlobalState.Save( saveHelper );
+	RcScript_StoreSave( saveHelper );
 }
 
 
@@ -446,12 +452,14 @@ void RestoreGlobalState( SAVERESTOREDATA *pSaveData )
 {
 	CRestore restoreHelper( pSaveData );
 	gGlobalState.Restore( restoreHelper );
+	RcScript_StoreRestore( restoreHelper, pSaveData );
 }
 
 
 void ResetGlobalState( void )
 {
 	gGlobalState.ClearStates();
+	RcScript_StoreReset();
 	gInitHUD = TRUE;	// Init the HUD on a new game / load game
 }
 

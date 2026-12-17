@@ -365,6 +365,11 @@ int DispatchRestore( edict_t *pent, SAVERESTOREDATA *pSaveData, int globalEntity
 
 	if ( pEntity && pSaveData )
 	{
+		if ( pent == INDEXENT( 0 ) )	// ReCoF (B593): campaign scripts
+		{
+			extern void RcScript_WorldRestored( void );
+			RcScript_WorldRestored();
+		}
 		entvars_t tmpVars;
 		Vector oldOffset;
 

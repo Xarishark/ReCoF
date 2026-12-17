@@ -574,6 +574,8 @@ void GameDLLInit( void )
 	CVAR_REGISTER (&rc_hlmovement);
 	extern cvar_t rc_map_commands;
 	CVAR_REGISTER (&rc_map_commands);	// B589, util.cpp
+	extern void RcScript_Init( void );
+	RcScript_Init();	// B593, rc_script.cpp
 	CVAR_REGISTER (&rc_door_skip);
 	CVAR_REGISTER (&rc_disable_changelevel);
 	CVAR_REGISTER (&rc_render_far_entities);

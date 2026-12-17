@@ -682,6 +682,421 @@
         {
           "name": "dlls/rc_achieve",
           "source": "src/dlls/rc_achieve.cpp"
+        },
+        {
+          "name": "dlls/rc_script",
+          "source": "src/dlls/rc_script.cpp"
+        },
+        {
+          "name": "dlls/rc_script_api",
+          "source": "src/dlls/rc_script_api.cpp"
+        },
+        {
+          "name": "dlls/rc_script_string",
+          "source": "src/dlls/rc_script_string.cpp"
+        },
+        {
+          "name": "external/angelscript/as_atomic",
+          "source": "src/external/angelscript/source/as_atomic.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_builder",
+          "source": "src/external/angelscript/source/as_builder.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_bytecode",
+          "source": "src/external/angelscript/source/as_bytecode.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_callfunc",
+          "source": "src/external/angelscript/source/as_callfunc.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_callfunc_x86",
+          "source": "src/external/angelscript/source/as_callfunc_x86.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_compiler",
+          "source": "src/external/angelscript/source/as_compiler.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_configgroup",
+          "source": "src/external/angelscript/source/as_configgroup.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_context",
+          "source": "src/external/angelscript/source/as_context.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_datatype",
+          "source": "src/external/angelscript/source/as_datatype.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_gc",
+          "source": "src/external/angelscript/source/as_gc.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_generic",
+          "source": "src/external/angelscript/source/as_generic.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_globalproperty",
+          "source": "src/external/angelscript/source/as_globalproperty.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_memory",
+          "source": "src/external/angelscript/source/as_memory.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_module",
+          "source": "src/external/angelscript/source/as_module.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_objecttype",
+          "source": "src/external/angelscript/source/as_objecttype.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_outputbuffer",
+          "source": "src/external/angelscript/source/as_outputbuffer.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_parser",
+          "source": "src/external/angelscript/source/as_parser.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_restore",
+          "source": "src/external/angelscript/source/as_restore.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_scriptcode",
+          "source": "src/external/angelscript/source/as_scriptcode.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_scriptengine",
+          "source": "src/external/angelscript/source/as_scriptengine.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_scriptfunction",
+          "source": "src/external/angelscript/source/as_scriptfunction.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_scriptnode",
+          "source": "src/external/angelscript/source/as_scriptnode.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_scriptobject",
+          "source": "src/external/angelscript/source/as_scriptobject.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_string",
+          "source": "src/external/angelscript/source/as_string.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_string_util",
+          "source": "src/external/angelscript/source/as_string_util.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_thread",
+          "source": "src/external/angelscript/source/as_thread.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_tokenizer",
+          "source": "src/external/angelscript/source/as_tokenizer.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_typeinfo",
+          "source": "src/external/angelscript/source/as_typeinfo.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/as_variablescope",
+          "source": "src/external/angelscript/source/as_variablescope.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/scriptarray",
+          "source": "src/external/angelscript/add_on/scriptarray/scriptarray.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
+        },
+        {
+          "name": "external/angelscript/scriptmath",
+          "source": "src/external/angelscript/add_on/scriptmath/scriptmath.cpp",
+          "defines": [
+            "WIN32",
+            "NDEBUG",
+            "_WINDOWS",
+            "AS_NO_THREADS"
+          ],
+          "includes": [
+            "src/external/angelscript/include"
+          ]
         }
       ],
       "toolchain": "msvc1444",
@@ -890,7 +1305,41 @@
           "dlls/rc_cheats",
           "dlls/rc_coop",
           "dlls/rc_svprof",
-          "dlls/rc_achieve"
+          "dlls/rc_achieve",
+          "dlls/rc_script",
+          "dlls/rc_script_api",
+          "dlls/rc_script_string",
+          "external/angelscript/as_atomic",
+          "external/angelscript/as_builder",
+          "external/angelscript/as_bytecode",
+          "external/angelscript/as_callfunc",
+          "external/angelscript/as_callfunc_x86",
+          "external/angelscript/as_compiler",
+          "external/angelscript/as_configgroup",
+          "external/angelscript/as_context",
+          "external/angelscript/as_datatype",
+          "external/angelscript/as_gc",
+          "external/angelscript/as_generic",
+          "external/angelscript/as_globalproperty",
+          "external/angelscript/as_memory",
+          "external/angelscript/as_module",
+          "external/angelscript/as_objecttype",
+          "external/angelscript/as_outputbuffer",
+          "external/angelscript/as_parser",
+          "external/angelscript/as_restore",
+          "external/angelscript/as_scriptcode",
+          "external/angelscript/as_scriptengine",
+          "external/angelscript/as_scriptfunction",
+          "external/angelscript/as_scriptnode",
+          "external/angelscript/as_scriptobject",
+          "external/angelscript/as_string",
+          "external/angelscript/as_string_util",
+          "external/angelscript/as_thread",
+          "external/angelscript/as_tokenizer",
+          "external/angelscript/as_typeinfo",
+          "external/angelscript/as_variablescope",
+          "external/angelscript/scriptarray",
+          "external/angelscript/scriptmath"
         ]
       }
     },

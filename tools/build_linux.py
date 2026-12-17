@@ -8,7 +8,7 @@ usage: python3 tools/build_linux.py [--out build/linux] [--jobs N] [--only <unit
 
 - Every unit compiles with -m32 -O2 and SSE2 maths (-msse2 -mfpmath=sse), as MSVC's x86 default, so movement and
   physics give the same numbers as the Windows build.
-- src/dlls/rc_linux.h is included first in every unit: the Windows names the code uses (stricmp, _snprintf, ...).
+- src/dlls/rc_linux.h is included first in every unit of the game's: the Windows names the code uses (stricmp, _snprintf, ...).
 - libstdc++ and libgcc are linked statically, so hl.so needs only the C library of the server's system; build on
   the oldest system it must run on (CI uses Debian 11).
 - The link refuses undefined symbols: the engine reaches hl.so only through the function tables it passes in.
@@ -35,8 +35,14 @@ def compile_unit(unit, includes, out_dir):
         cmd = ["gcc", "-std=gnu99"]
     else:
         cmd = ["g++", "-std=gnu++14"]
-    cmd += CFLAGS + ["-D" + d for d in DEFINES] + ["-I" + os.path.join(ROOT, i) for i in includes]
-    cmd += ["-include", os.path.join(ROOT, COMPAT), "-c", src, "-o", obj]
+    # a unit with defines or include paths of its own (AngelScript) has them here too, without the Windows ones
+    defines = DEFINES
+    if "defines" in unit:
+        defines = ["NDEBUG", "LINUX"] + [d for d in unit["defines"] if d not in ("WIN32", "_WINDOWS", "NDEBUG")]
+    cmd += CFLAGS + ["-D" + d for d in defines] + ["-I" + os.path.join(ROOT, i) for i in unit.get("includes", includes)]
+    if "defines" not in unit:
+        cmd += ["-include", os.path.join(ROOT, COMPAT)]
+    cmd += ["-c", src, "-o", obj]
     r = subprocess.run(cmd, capture_output=True, text=True)
     return unit["name"], obj, r.returncode, r.stderr
 

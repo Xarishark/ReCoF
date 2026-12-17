@@ -96,7 +96,9 @@ LICENSES/GPL-3.0.txt.
 src/external/ holds third-party code under the licenses that come with it:
 the discord-rpc fork of YaLTeR (Discord's discord-rpc, MIT) and RapidJSON
 (Tencent and Milo Yip, MIT), both submodules, and the Khronos OpenGL headers
-in GL/ and KHR/ (The Khronos Group, MIT).
+in GL/ and KHR/ (The Khronos Group, MIT). angelscript/ is the AngelCode
+Scripting Library 2.39.0 by Andreas Jonsson (zlib license, LICENSE.md there),
+unmodified, without the files for processors ReCoF does not run on.
 
 
 ReCoF and DeCoF are not affiliated with or endorsed by Team Psykskallar or

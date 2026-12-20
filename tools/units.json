@@ -696,6 +696,10 @@
           "source": "src/dlls/rc_script_string.cpp"
         },
         {
+          "name": "dlls/rc_campaign_check",
+          "source": "src/dlls/rc_campaign_check.cpp"
+        },
+        {
           "name": "external/angelscript/as_atomic",
           "source": "src/external/angelscript/source/as_atomic.cpp",
           "defines": [
@@ -1309,6 +1313,7 @@
           "dlls/rc_script",
           "dlls/rc_script_api",
           "dlls/rc_script_string",
+          "dlls/rc_campaign_check",
           "external/angelscript/as_atomic",
           "external/angelscript/as_builder",
           "external/angelscript/as_bytecode",

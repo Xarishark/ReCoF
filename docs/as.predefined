@@ -1,4 +1,4 @@
-// ReCoF script API 1, written by rc_script_api. For the editor only: the game does not read it.
+// ReCoF script API 2, written by rc_script_api. For the editor only: the game does not read it.
 
 funcdef void TimerFunc();
 
@@ -159,6 +159,12 @@ class Player
 	void PlayMusic(const string&in file, bool loop = false, float fade = 1);
 	void StopMusic(float fade = 1);
 	void SetControl(bool on);
+	void OpenPage(const string&in page, bool cursor = true);
+	void ClosePage(const string&in page = "");
+	void SetPageText(const string&in id, const string&in text);
+	void SetPageRml(const string&in id, const string&in rml);
+	void SetPageClass(const string&in id, const string&in name, bool on = true);
+	void SetPageAttribute(const string&in id, const string&in name, const string&in value);
 }
 
 string join(const string[]&in parts, const string&in by);

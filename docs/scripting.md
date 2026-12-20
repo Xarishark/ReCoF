@@ -153,6 +153,59 @@ The path starts at the `scripts` folder. A map's script also runs beside `main.a
 
 `#recof_api 1` at the top of a file says which script API it was written for. A player with an older ReCoF then gets a clear message instead of strange errors.
 
+## Pages
+
+A script can show a player a page of its own, made in RML and RCSS (the HTML and CSS of game interfaces, drawn by RmlUi, see [rmlui.md](rmlui.md)): a shop, a keypad, a computer, a choice in a dialogue, or a counter over the game. The page talks back to the script. This needs script API 2: put `#recof_api 2` at the top of the file.
+
+Pages are files of the campaign's `resource/rml` folder. A page names its style sheets and pictures the way a campaign menu does ([campaign-menus.md](campaign-menus.md)): relative to itself, or from the game folder with a leading `/`.
+
+```cpp
+#recof_api 2
+
+void OpenShop(Player@ who)          // a trigger_script's function
+{
+    who.OpenPage("shop.rml");       // with the cursor: the player uses it with the mouse
+    who.SetPageText("money", "" + Store::GetInt("money"));
+}
+
+void OnPage(Player@ player, const string &in name, const string &in value)
+{
+    if (name == "buy" && value == "glock" && Store::GetInt("money") >= 50)
+    {
+        Store::SetInt("money", Store::GetInt("money") - 50);
+        player.Give("weapon_glock");
+        player.SetPageText("money", "" + Store::GetInt("money"));
+    }
+    else if (name == "buy")
+        player.SetPageClass("money", "short", true);    // the page's style sheet shows it in red
+}
+```
+
+And in `resource/rml/shop.rml`, the buttons send to `OnPage`:
+
+```html
+<span id="money"/>
+<button onclick="send buy glock">Glock, 50</button>
+<button onclick="close">Leave</button>
+```
+
+| On the page | What it does |
+|---|---|
+| `send <name> [value]` | Calls `OnPage(player, name, value)` in the scripts at the next frame. Without a value, the event's value (an input's) or the element's `value` attribute. A name is letters, digits, `_`, `-` and `.`, up to 31; a value up to 255 characters. |
+| `close` | Closes the page; the scripts hear `OnPage(player, "closed", "shop.rml")`. Escape does the same for a page with the cursor. |
+| `sound <file>` | Plays `sound/<file>` for the player. |
+
+Nothing else runs from a page: it cannot run console commands. The functions are in the [script API](script-api.md), group Pages: `OpenPage`, `ClosePage`, `SetPageText`, `SetPageRml`, `SetPageClass`, `SetPageAttribute`.
+
+Things to know:
+
+- `OpenPage(page, false)` opens a page without the cursor: it only shows over the game and the player keeps playing (a hint, a boss bar, a counter). A page with the cursor takes the mouse and the keyboard until it closes.
+- The script changes elements by their `id`; when two open pages have the same id, the last page opened gets it.
+- Every page closes when a map starts or a save loads. Open the ones you need again in `OnMapStart`, `OnMapRestore` or `OnPlayerSpawn`, from what you kept in the Store.
+- In co-op each player has their own pages: open them for the player you are given, or for each of `GetPlayers()`.
+- A page is the player's own game, so check what `OnPage` gets before you act on it, as the shop above checks the money.
+- The template campaign's last room has a keypad made this way: `sdk/template/rctemplate/scripts/maps/rctemplate2.as` with `resource/rml/keypad.rml` and `hint.rml`.
+
 ## Co-op
 
 Scripts run in the host's game, once for everyone. Use `GetPlayers()` to reach all players and the player you are given to reach one. `Game::IsCoop()` tells the two apart when you need it.

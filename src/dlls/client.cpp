@@ -45,6 +45,7 @@
 
 #include	"skill.h" // buz
 #include "rc_svprof.h"	// ReCoF (B337)
+#include "rc_script.h"	// ReCoF (B606): RcScript_PageEvent
 
 //=========================================================
 // Declarations this file takes from headers that are not rebuilt yet:
@@ -1025,6 +1026,13 @@ void ClientCommand( edict_t *pEntity )
 	// phone
 	if ( GetClassPtr((CBasePlayer *)pev)->m_iUsingComputerOrPhone == 2 && !strstr( pcmd, "freeze" ) && !strstr( pcmd, "unfreeze" ) && !strstr( pcmd, "phonenumber" ) )
 		return;
+
+	// ReCoF (B606): a player's script page sent something (its "send" action): to the campaign's scripts
+	if ( FStrEq( pcmd, "rc_page" ) )
+	{
+		RcScript_PageEvent( GetClassPtr( (CBasePlayer *)pev ), CMD_ARGV( 1 ), CMD_ARGV( 2 ) );
+		return;
+	}
 
 	if ( FStrEq(pcmd, "VModEnable") ) //LRC - shut up about VModEnable...
 	{

@@ -376,6 +376,22 @@ int main( int argc, char **argv )
 			g_F.pfnUse( l, &g_Ed[1] );
 			Frames( 10 );
 		}
+		// B606: "// client: <command> <args>" lines are console commands the player's game sends (rc_page)
+		FILE *cf = fopen( ( "cryoffear/custom/test/scripts/maps/" + maps[i] + ".as" ).c_str(), "r" );
+		char cline[512];
+		while ( cf && fgets( cline, sizeof( cline ), cf ) )
+		{
+			cline[strcspn( cline, "\r\n" )] = 0;
+			if ( strncmp( cline, "// client: ", 11 ) )
+				continue;
+			g_Arg.clear();
+			for ( char *tok = strtok( cline + 11, " " ); tok; tok = strtok( NULL, " " ) )
+				g_Arg.push_back( tok );
+			g_F.pfnClientCommand( &g_Ed[1] );
+			Frames( 2 );
+		}
+		if ( cf )
+			fclose( cf );
 		DWORD u = GetTickCount();
 		g_F.pfnServerDeactivate();
 		if ( GetTickCount() - u > 300 )

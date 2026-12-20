@@ -51,7 +51,7 @@
 #define RC_KEEP_MAX			( 1024 * 1024 )
 #define RC_STORE_MAX		128
 
-enum { EV_PRECACHE, EV_START, EV_RESTORE, EV_SPAWN, EV_DEATH, EV_KILLED, EV_USE, EV_LEVEL, EV_COUNT };
+enum { EV_PRECACHE, EV_START, EV_RESTORE, EV_SPAWN, EV_DEATH, EV_KILLED, EV_USE, EV_LEVEL, EV_PAGE, EV_COUNT };
 static const char *s_pszEvents[EV_COUNT][2] =
 {
 	{ "OnPrecache", "void OnPrecache()" },
@@ -62,6 +62,7 @@ static const char *s_pszEvents[EV_COUNT][2] =
 	{ "OnMonsterKilled", "void OnMonsterKilled(Entity@ monster, Entity@ killer)" },
 	{ "OnUse", "void OnUse(Player@ player, Entity@ used)" },
 	{ "OnLevelChange", "void OnLevelChange(const string &in map)" },
+	{ "OnPage", "void OnPage(Player@ player, const string &in name, const string &in value)" },	// B606
 };
 
 struct RcScript
@@ -83,8 +84,9 @@ struct RcTimer
 };
 struct RcEvent
 {
-	int		iEvent;
-	RcEnt	*a, *b;
+	int			iEvent;
+	RcEnt		*a, *b;
+	std::string	name, value;	// EV_PAGE
 };
 
 static asIScriptEngine *s_pEngine;
@@ -463,6 +465,25 @@ static void RcRun( RcScript *pScript, asIScriptFunction *pFunc, RcEnt *a, RcEnt 
 				ctx->SetArgObject( i, args[i] );
 		}
 		RcExecute( ctx, pScript, ms );
+	}
+	s_pEngine->ReturnContext( ctx );
+}
+
+// B606: OnPage(Player@, name, value)
+static void RcRunPage( RcScript *pScript, asIScriptFunction *pFunc, RcEnt *player, const std::string &name, const std::string &value )
+{
+	if ( !pScript->bOn || !pFunc || s_nDepth >= RC_DEPTH_MAX )
+		return;
+	asIScriptContext *ctx = s_pEngine->RequestContext();
+	if ( !ctx )
+		return;
+	RcString n( name.c_str() ), v( value.c_str() );
+	if ( ctx->Prepare( pFunc ) >= 0 )
+	{
+		ctx->SetArgObject( 0, player );
+		ctx->SetArgAddress( 1, &n );
+		ctx->SetArgAddress( 2, &v );
+		RcExecute( ctx, pScript, RC_CALL_MS );
 	}
 	s_pEngine->ReturnContext( ctx );
 }
@@ -880,6 +901,50 @@ void RcScript_MonsterKilled( CBaseEntity *pMonster, entvars_t *pevAttacker )
 		RcQueue( EV_KILLED, pMonster, pevAttacker && !FNullEnt( pevAttacker ) ? CBaseEntity::Instance( pevAttacker ) : NULL );
 }
 
+// B606: a player's page sent something (the console command rc_page, which its page's "send" action types): the script
+// hears of it at the next frame. A page is the player's own game, so what it sends is checked: short words, a few a
+// second, and only while scripts run
+void RcScript_PageEvent( CBasePlayer *pPlayer, const char *pszName, const char *pszValue )
+{
+	static float s_flSecond[33];
+	static int s_nInSecond[33];
+	if ( !pPlayer || !RcWants( EV_PAGE ) || s_Events.size() >= RC_EVENTS_MAX )
+		return;
+	int i = pPlayer->entindex();
+	if ( i < 1 || i > 32 )
+		return;
+	if ( gpGlobals->time - s_flSecond[i] >= 1 || gpGlobals->time < s_flSecond[i] )
+	{
+		s_flSecond[i] = gpGlobals->time;
+		s_nInSecond[i] = 0;
+	}
+	if ( ++s_nInSecond[i] > 20 )
+		return;
+	std::string name = pszName ? pszName : "", value = pszValue ? pszValue : "";
+	if ( name.empty() || name.length() > 31 || value.length() > 255 )
+		return;
+	for ( size_t k = 0; k < name.length(); k++ )
+	{
+		if ( !isalnum( (unsigned char)name[k] ) && name[k] != '_' && name[k] != '-' && name[k] != '.' )
+			return;
+	}
+	for ( size_t k = 0; k < value.length(); k++ )
+	{
+		if ( (unsigned char)value[k] < ' ' )
+			return;
+	}
+	RcEvent e;
+	e.iEvent = EV_PAGE;
+	e.a = RcScriptWrap( pPlayer );
+	e.b = NULL;
+	if ( !e.a )
+		return;
+	e.a->AddRef();
+	e.name = name;
+	e.value = value;
+	s_Events.push_back( e );
+}
+
 void RcScript_PlayerUse( CBasePlayer *pPlayer, CBaseEntity *pUsed )
 {
 	if ( s_bRunning )
@@ -955,7 +1020,13 @@ void RcScript_Frame( void )
 	events.swap( s_Events );
 	for ( size_t i = 0; i < events.size(); i++ )
 	{
-		RcFire( events[i].iEvent, events[i].a, events[i].b, NULL );
+		if ( events[i].iEvent == EV_PAGE )
+		{
+			for ( int k = 1; k >= 0; k-- )	// the campaign's script first, then the map's
+				RcRunPage( &s_Script[k], s_Script[k].pEvent[EV_PAGE], events[i].a, events[i].name, events[i].value );
+		}
+		else
+			RcFire( events[i].iEvent, events[i].a, events[i].b, NULL );
 		if ( events[i].a )
 			events[i].a->Release();
 		if ( events[i].b )
@@ -1277,6 +1348,7 @@ static void RcScriptApi_f( void )
 		"A monster was killed. Its body may be gone already (`monster.valid`); its name and class can still be read. `killer` is null when nobody did it.",
 		"A player pressed the use key on something: a button, a door, an item.",
 		"The game leaves for another map. The last chance to write to the Store.",
+		"A player's page (`OpenPage`) sent something: a button's `send name value`, or `closed` with the page's name when the player closed it with Escape. Check what it says: a page is the player's own game.",
 	};
 	for ( int i = 0; i < EV_COUNT; i++ )
 		fprintf( g, "| `%s` | %s |\n", s_pszEvents[i][1], s_pszWhen[i] );

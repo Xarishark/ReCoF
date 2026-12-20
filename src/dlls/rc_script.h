@@ -18,6 +18,7 @@ void RcScript_LevelStart( edict_t *pEdicts, int nEdicts );	// the end of ServerA
 void RcScript_LevelEnd( void );		// ServerDeactivate
 void RcScript_Frame( void );		// StartFrame
 void RcScript_MonsterKilled( CBaseEntity *pMonster, entvars_t *pevAttacker );	// CBaseMonster::TakeDamage
+void RcScript_PageEvent( CBasePlayer *pPlayer, const char *pszName, const char *pszValue );	// B606: rc_page from a player's page
 void RcScript_PlayerUse( CBasePlayer *pPlayer, CBaseEntity *pUsed );	// CBasePlayer::PlayerUse
 void RcScript_LevelChange( const char *pszMap );	// h_export.cpp, before the engine's changelevel
 void RcScript_NoteClass( const char *pszClass );	// UTIL_PrecacheOther and the weapons': this class can be created later
@@ -40,7 +41,7 @@ void RcScript_NoteAsset( const char *pszName, bool bSound );
 #include <vector>
 #include "../external/angelscript/include/angelscript.h"
 
-#define RC_SCRIPT_API		1		// #recof_api: grows, and nothing in it is ever removed or changed
+#define RC_SCRIPT_API		2		// #recof_api: grows, and nothing in it is ever removed or changed (2: pages, B606)
 #define RC_STRING_MAX		16384	// characters in a script's string
 
 // the memory scripts use, counted (rc_script.cpp): past the soft limit a script is stopped at its next statement

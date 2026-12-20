@@ -26,6 +26,7 @@
 #include "Difficulty_guess.h"
 #include "SaveLoad_guess.h"
 #include "rc_campaign.h"
+#include "parsemsg.h"
 
 #include <string.h>
 
@@ -169,6 +170,8 @@ public:
 //-----------------------------------------------------------------------------
 static bool RcRml_IsCampaignDoc( Rml::ElementDocument *doc );
 static void RcRml_CampaignAction( const Rml::String &line );
+static bool RcRml_IsScriptDoc( Rml::ElementDocument *doc );
+static void RcRml_PageAction( const Rml::String &line, Rml::Event &event );
 
 class CRcRmlCommand : public Rml::EventListener
 {
@@ -179,6 +182,11 @@ public:
 		if ( m_Cmd.empty() )
 			return;
 		Rml::Element *el = event.GetCurrentElement();
+		if ( RcRml_IsScriptDoc( el ? el->GetOwnerDocument() : NULL ) )
+		{
+			RcRml_PageAction( m_Cmd, event );	// B606
+			return;
+		}
 		if ( RcRml_IsCampaignDoc( el ? el->GetOwnerDocument() : NULL ) )
 		{
 			RcRml_CampaignAction( m_Cmd );
@@ -284,6 +292,15 @@ static Rml::Context		*s_pRcRmlContext;
 static Rml::DataModelHandle	s_RcRmlCvarModel;
 static Rml::DataModelHandle	s_RcRmlCampModel;	// B605
 static Rml::ElementDocument	*s_pRcRmlCampDoc;	// B605: the campaign menu's page that shows
+
+// B606: the pages the campaign's scripts opened for this player
+struct RcRmlScriptPage
+{
+	Rml::String name;	// as the script named it: shop.rml
+	Rml::ElementDocument *doc;
+	bool cursor;		// used with the mouse; otherwise it only shows over the game
+};
+static Rml::Vector<RcRmlScriptPage>	s_RcRmlPages;
 static Rml::ElementDocument	*s_pRcRmlDoc;
 static char				s_szRcRmlPage[128];
 static bool				s_bRcRmlDebugger;
@@ -447,16 +464,28 @@ static void RcRml_Paint( void )
 	s_RcRmlRender.End();
 }
 
-// TeamFortressViewport::UpdateCursorState: a page needs the mouse cursor
+// TeamFortressViewport::UpdateCursorState: a page needs the mouse cursor (a script's page without the cursor only
+// shows over the game, B606)
 bool RcRml_Visible( void )
 {
-	return s_pRcRmlPanel && s_pRcRmlParent == gViewPort && s_pRcRmlPanel->isVisible();
+	if ( !s_pRcRmlPanel || s_pRcRmlParent != gViewPort || !s_pRcRmlPanel->isVisible() )
+		return false;
+	if ( s_pRcRmlDoc || s_pRcRmlCampDoc )
+		return true;
+	for ( const RcRmlScriptPage &page : s_RcRmlPages )
+	{
+		if ( page.cursor )
+			return true;
+	}
+	return false;
 }
 
 static void RcRml_Show( bool bShow )
 {
 	if ( !gViewPort )
 		return;
+	if ( s_pRcRmlDoc || s_pRcRmlCampDoc || !s_RcRmlPages.empty() )
+		bShow = true;	// B606: something else still shows
 	if ( s_pRcRmlPanel && s_pRcRmlParent != gViewPort )
 		s_pRcRmlPanel = NULL;	// a new viewport took the old one with it
 	if ( !s_pRcRmlPanel )
@@ -855,6 +884,195 @@ void RcRml_Frame( void )
 	gViewPort->UpdateCursorState();
 }
 
+
+//-----------------------------------------------------------------------------
+// B606: the campaign scripts' pages (hl.dll rc_script_api.cpp, Player.OpenPage and the rest, docs/scripting.md
+// "Pages"). The server sends RcPage messages to this player: open a page of the running campaign's resource/rml
+// folder, close one or all, and change an element by its id (its text, its RML, a class, an attribute). A page with the
+// cursor takes the mouse and the keyboard (Escape closes it and tells the script "closed"); one without only shows over
+// the game. A page's event attributes are actions, never console commands:
+//   send <name> [value]	OnPage(player, name, value) in the scripts; without a value, the event's or the element's value
+//   close				closes this page (the scripts hear "closed")
+//   sound <file>		plays sound/<file>
+// Every page closes when a map starts (InitHUD): the scripts open them again in OnMapStart and OnMapRestore.
+//-----------------------------------------------------------------------------
+enum { RC_PAGE_OPEN = 1, RC_PAGE_CLOSE, RC_PAGE_TEXT, RC_PAGE_RML, RC_PAGE_CLASS, RC_PAGE_ATTR, RC_PAGE_PART };
+static Rml::String s_RcRmlPart;	// a long text that comes in parts before its message
+
+static bool RcRml_IsScriptDoc( Rml::ElementDocument *doc )
+{
+	if ( !doc )
+		return false;
+	for ( const RcRmlScriptPage &page : s_RcRmlPages )
+	{
+		if ( page.doc == doc )
+			return true;
+	}
+	return false;
+}
+
+// tells the scripts (rc_page name value: quotes and line ends cannot be in it)
+static void RcRml_PageSend( const Rml::String &name, Rml::String value )
+{
+	for ( char &c : value )
+	{
+		if ( c == '"' || (unsigned char)c < ' ' )
+			c = ' ';
+	}
+	if ( value.size() > 255 )
+		value.resize( 255 );
+	char szCmd[320];
+	_snprintf( szCmd, sizeof( szCmd ) - 1, "rc_page \"%s\" \"%s\"", name.c_str(), value.c_str() );
+	szCmd[sizeof( szCmd ) - 1] = 0;
+	gEngfuncs.pfnServerCmd( szCmd );
+}
+
+static void RcRml_PageClose( size_t i, bool bTell )
+{
+	if ( i >= s_RcRmlPages.size() )
+		return;
+	RcRmlScriptPage page = s_RcRmlPages[i];
+	s_RcRmlPages.erase( s_RcRmlPages.begin() + i );
+	if ( page.doc )
+		page.doc->Close();
+	if ( bTell )
+		RcRml_PageSend( "closed", page.name );
+	RcRml_Show( false );
+}
+
+// InitHUD: a map starts
+void RcRml_ClosePages( void )
+{
+	while ( !s_RcRmlPages.empty() )
+		RcRml_PageClose( s_RcRmlPages.size() - 1, false );
+	s_RcRmlPart.clear();
+}
+
+static void RcRml_PageAction( const Rml::String &line, Rml::Event &event )
+{
+	char szVerb[32] = "", szName[64] = "", szValue[256] = "";
+	sscanf( line.c_str(), "%31s %63s %255[^\n]", szVerb, szName, szValue );
+	Rml::Element *el = event.GetCurrentElement();
+	Rml::ElementDocument *doc = el ? el->GetOwnerDocument() : NULL;
+
+	if ( !strcmp( szVerb, "send" ) && szName[0] )
+	{
+		Rml::String value = szValue;
+		if ( value.empty() )
+			value = event.GetParameter<Rml::String>( "value", "" );
+		if ( value.empty() && el )
+			value = el->GetAttribute<Rml::String>( "value", "" );
+		RcRml_PageSend( szName, value );
+	}
+	else if ( !strcmp( szVerb, "close" ) )
+	{
+		for ( size_t i = 0; i < s_RcRmlPages.size(); i++ )
+		{
+			if ( s_RcRmlPages[i].doc == doc )
+			{
+				RcRml_PageClose( i, true );
+				break;
+			}
+		}
+	}
+	else if ( !strcmp( szVerb, "sound" ) && RcRml_PlainName( szName ) )
+		IrrKlangPlaySFX_guess( szName, 0, false, Vector( 0, 0, 0 ) );
+	else
+		gEngfuncs.Con_Printf( "Script page: \"%s\" is not an action a page can run (send, close, sound)\n", line.c_str() );
+}
+
+static Rml::Element *RcRml_PageElement( const Rml::String &id )
+{
+	for ( size_t i = s_RcRmlPages.size(); i-- > 0; )	// the last page opened first
+	{
+		if ( Rml::Element *e = s_RcRmlPages[i].doc ? s_RcRmlPages[i].doc->GetElementById( id ) : NULL )
+			return e;
+	}
+	return NULL;
+}
+
+static Rml::String RcRml_Escape( const Rml::String &text )
+{
+	Rml::String out;
+	for ( char c : text )
+	{
+		if ( c == '&' )
+			out += "&amp;";
+		else if ( c == '<' )
+			out += "&lt;";
+		else if ( c == '>' )
+			out += "&gt;";
+		else
+			out += c;
+	}
+	return out;
+}
+
+static int __MsgFunc_RcPage( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pbuf, iSize );
+	const int op = READ_BYTE();
+	if ( op == RC_PAGE_PART )
+	{
+		if ( s_RcRmlPart.size() < 8192 )
+			s_RcRmlPart += READ_STRING();
+		return 1;
+	}
+	Rml::String a = READ_STRING();
+	Rml::String b = READ_STRING();
+	Rml::String text = s_RcRmlPart + READ_STRING();
+	s_RcRmlPart.clear();
+	const int flag = READ_BYTE();
+	if ( !RcRml_Start() )
+		return 1;
+
+	if ( op == RC_PAGE_OPEN )
+	{
+		const char *pszFolder = gEngfuncs.pfnGetCvarString( "rc_campaign" );
+		if ( !pszFolder || !pszFolder[0] || !RcRml_PlainName( a.c_str() ) )
+			return 1;
+		for ( size_t i = 0; i < s_RcRmlPages.size(); i++ )
+		{
+			if ( s_RcRmlPages[i].name == a )
+			{
+				RcRml_PageClose( i, false );	// opened again: from its file again
+				break;
+			}
+		}
+		RcRml_Fit();
+		Rml::String path = Rml::String( "custom/" ) + pszFolder + "/resource/rml/" + a;
+		Rml::ElementDocument *doc = s_pRcRmlContext->LoadDocument( path );
+		if ( !doc )
+		{
+			gEngfuncs.Con_Printf( "Script page: could not open %s\n", path.c_str() );
+			return 1;
+		}
+		s_RcRmlPages.push_back( { a, doc, flag != 0 } );
+		doc->Show( Rml::ModalFlag::None, flag ? Rml::FocusFlag::Document : Rml::FocusFlag::None );
+		RcRml_Show( true );
+	}
+	else if ( op == RC_PAGE_CLOSE )
+	{
+		for ( size_t i = s_RcRmlPages.size(); i-- > 0; )
+		{
+			if ( a.empty() || s_RcRmlPages[i].name == a )
+				RcRml_PageClose( i, false );
+		}
+	}
+	else if ( Rml::Element *e = RcRml_PageElement( a ) )
+	{
+		if ( op == RC_PAGE_TEXT )
+			e->SetInnerRML( RcRml_Escape( text ) );
+		else if ( op == RC_PAGE_RML )
+			e->SetInnerRML( text );
+		else if ( op == RC_PAGE_CLASS )
+			e->SetClass( b, flag != 0 );
+		else if ( op == RC_PAGE_ATTR )
+			e->SetAttribute( b, text );
+	}
+	return 1;
+}
+
 //-----------------------------------------------------------------------------
 // HUD_Key_Event: the keyboard goes to the open page; true takes the key from the game
 //-----------------------------------------------------------------------------
@@ -900,6 +1118,17 @@ bool RcRml_Key( int down, int key )
 			RcRmlClose_f();
 		else if ( down && s_pRcRmlCampDoc )
 			RcRml_CampaignClose( true );	// B605: back to ReCoF's menu
+		else if ( down )
+		{
+			for ( size_t i = s_RcRmlPages.size(); i-- > 0; )	// B606: the last page that takes the mouse
+			{
+				if ( s_RcRmlPages[i].cursor )
+				{
+					RcRml_PageClose( i, true );
+					break;
+				}
+			}
+		}
 		return true;
 	}
 
@@ -934,6 +1163,7 @@ void RcRml_Init( void )
 	gEngfuncs.pfnAddCommand( "rml_reload", RcRmlReload_f );
 	gEngfuncs.pfnAddCommand( "rml_debug", RcRmlDebug_f );
 	gEngfuncs.pfnAddCommand( "rc_campaign_menu", RcRmlCampaignMenu_f );	// B605
+	gEngfuncs.pfnHookUserMsg( "RcPage", __MsgFunc_RcPage );	// B606
 }
 
 // IN_Shutdown, before the engine unloads client.dll; the GL context is still there
@@ -943,6 +1173,7 @@ void RcRml_Shutdown( void )
 		return;
 	s_pRcRmlDoc = NULL;
 	s_pRcRmlCampDoc = NULL;
+	s_RcRmlPages.clear();
 	s_RcRmlCvarModel = Rml::DataModelHandle();
 	s_RcRmlCampModel = Rml::DataModelHandle();
 	if ( s_pRcRmlContext )

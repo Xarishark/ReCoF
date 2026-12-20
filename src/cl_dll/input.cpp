@@ -475,6 +475,10 @@ bool IsViewEntityActive_guess( void );
 
 int DLLEXPORT HUD_Key_Event( int down, int keynum, const char *pszCurrentBinding )
 {
+	// ReCoF (B600): an open RmlUi page takes the keyboard
+	if ( RcRml_Key( down, keynum ) )
+		return 0;
+
 	// ReCoF story co-op: Enter skips a scene in single player (the server reads the keyboard); in co-op the host's
 	// client asks for it, for Enter in game only (the engine sends no chat or console key here), and the host's skip
 	// is the group's (hl.dll rc_cheats.cpp, rc_coop.cpp RcCoop_SkipScene)

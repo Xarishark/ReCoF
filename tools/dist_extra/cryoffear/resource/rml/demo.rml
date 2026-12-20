@@ -1,0 +1,85 @@
+<rml>
+<head>
+	<title>ReCoF RmlUi test</title>
+	<link type="text/rcss" href="rml.rcss"/>
+	<link type="text/rcss" href="recof.rcss"/>
+</head>
+<!-- ReCoF (B600): the RmlUi trial page (rml_demo). The controls are bound to console variables through the data
+     model "cvars" (src/cl_dll/rc_rml.cpp), and the buttons run game commands. Edit this file with the game running
+     and type rml_reload to see the change -->
+<body data-model="cvars">
+	<div id="window">
+		<div id="band">
+			<span class="title">RMLUI TEST</span>
+			<span class="sub">This page is RML and RCSS, laid out and drawn by RmlUi inside the game</span>
+		</div>
+		<tabset id="tabs">
+			<tab>Options</tab>
+			<panel>
+				<h2>MOUSE</h2>
+				<div class="row">
+					<span class="label">Mouse sensitivity</span>
+					<input type="range" min="0.5" max="10" step="0.1" data-value="sensitivity"/>
+					<span class="value">{{ sensitivity | format(1) }}</span>
+				</div>
+				<h2>SOUND</h2>
+				<div class="row">
+					<span class="label">Volume</span>
+					<input type="range" min="0" max="1" step="0.05" data-value="volume"/>
+					<span class="value">{{ volume * 100 | format(0) }}%</span>
+				</div>
+				<div class="row">
+					<span class="label">Music volume</span>
+					<input type="range" min="0" max="1" step="0.05" data-value="music"/>
+					<span class="value">{{ music * 100 | format(0) }}%</span>
+				</div>
+				<h2>VIDEO</h2>
+				<div class="row">
+					<span class="label">Brightness</span>
+					<input type="range" min="0" max="3" step="0.1" data-value="brightness"/>
+					<span class="value">{{ brightness | format(1) }}</span>
+				</div>
+				<div class="row">
+					<span class="label">HUD size (0 automatic)</span>
+					<input type="range" min="0" max="3" step="0.25" data-value="hud_scale"/>
+					<span class="value">{{ hud_scale | format(2) }}</span>
+				</div>
+				<div class="row">
+					<span class="label">Menu size</span>
+					<input type="range" min="0.5" max="2" step="0.05" data-value="menu_scale"/>
+					<span class="value">{{ menu_scale | format(2) }}</span>
+				</div>
+				<div class="row">
+					<span class="label">Smooth frames</span>
+					<input type="checkbox" data-checked="smooth_frames"/>
+				</div>
+				<div class="row">
+					<span class="label">Crosshair</span>
+					<input type="checkbox" data-checked="crosshair"/>
+				</div>
+				<div class="row">
+					<span class="label">Speedometer</span>
+					<input type="checkbox" data-checked="speedometer"/>
+				</div>
+				<div class="row">
+					<span class="label">Subtitles</span>
+					<input type="checkbox" data-checked="subtitles"/>
+				</div>
+				<div class="hint">Every change applies at once: these are the game's own console variables.</div>
+			</panel>
+			<tab>About</tab>
+			<panel>
+				<img id="logo" src="/gfx/vgui/menu_logo.tga"/>
+				<p>RmlUi lays out pages written in RML and RCSS, the HTML and CSS of game interfaces, and ReCoF draws them on the game's OpenGL context. Text goes through FreeType, in Inter, the font of ReCoF's menus.</p>
+				<p>A page like this one is a text file in cryoffear/resource/rml. Change it while the game runs and type <strong>rml_reload</strong>. <strong>rml_debug</strong> shows RmlUi's debugger: every element, its styles and the log.</p>
+				<p>Transforms and animations work too:<span class="spin"/>the square turns in RCSS alone.</p>
+			</panel>
+		</tabset>
+		<div id="buttons">
+			<button onclick="rml_debug">Debugger</button>
+			<button onclick="rml_reload">Reload</button>
+			<button class="primary" onclick="rml_close">Close</button>
+		</div>
+	</div>
+</body>
+</rml>

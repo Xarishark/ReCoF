@@ -1,0 +1,324 @@
+/* ReCoF (B600): the RmlUi trial's look, the colours of ReCoF's menus (src/gameui/RcTheme.cpp, src/cl_dll/rc_ui.cpp):
+   flat dark panels, a title band, thin grey lines, one red accent, Inter. Sizes in dp: 1dp is one line of a 1080 line
+   screen (rc_rml.cpp scales it to the screen's height) */
+
+body
+{
+	font-family: Inter;
+	font-weight: normal;
+	font-size: 17dp;
+	color: #d6d6d6;
+	width: 100%;
+	height: 100%;
+	background-color: rgba(0, 0, 0, 150);
+}
+
+#window
+{
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 860dp;
+	margin-left: -430dp;
+	margin-top: -330dp;
+	background-color: rgba(18, 18, 20, 245);
+	border: 1dp #2e2e33;
+}
+
+#band
+{
+	display: block;
+	height: 40dp;
+	padding: 0 18dp;
+	background-color: #1c1c1f;
+	border-bottom: 1dp #2e2e33;
+	line-height: 40dp;
+}
+
+#band .title
+{
+	font-weight: 600;
+	font-size: 15dp;
+	letter-spacing: 2dp;
+	color: #f0f0f0;
+}
+
+#band .sub
+{
+	font-size: 14dp;
+	color: #85858c;
+	margin-left: 14dp;
+}
+
+/* the tabs */
+tabset
+{
+	display: block;
+	padding: 14dp 18dp 0 18dp;
+}
+
+tabset tabs
+{
+	display: block;
+	border-bottom: 1dp #2e2e33;
+}
+
+tab
+{
+	display: inline-block;
+	padding: 8dp 16dp;
+	color: #85858c;
+	font-weight: 600;
+	font-size: 15dp;
+	border-bottom: 2dp transparent;
+}
+
+tab:hover
+{
+	color: #e6e6e6;
+}
+
+tab:selected
+{
+	color: #f0f0f0;
+	border-bottom: 2dp #c4161c;
+}
+
+tabset panels
+{
+	display: block;
+}
+
+/* a scrolling area's bar: RmlUi gives an unstyled one no size of its own */
+scrollbarvertical
+{
+	width: 8dp;
+	margin-left: 6dp;
+}
+
+scrollbarvertical slidertrack
+{
+	background-color: #1a1a1d;
+}
+
+scrollbarvertical sliderbar
+{
+	min-height: 40dp;
+	background-color: #3d3d43;
+}
+
+scrollbarvertical sliderbar:hover, scrollbarvertical sliderbar:active
+{
+	background-color: #5c5c64;
+}
+
+scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc, scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc
+{
+	width: 0;
+	height: 0;
+}
+
+scrollbarhorizontal
+{
+	height: 0;
+}
+
+strong
+{
+	font-weight: 600;
+}
+
+tabset panel
+{
+	display: block;
+	height: 470dp;
+	padding: 12dp 0;
+	overflow-y: auto;
+}
+
+/* a setting: its name, its control, its value */
+.row
+{
+	display: block;
+	height: 44dp;
+	line-height: 44dp;
+	padding: 0 10dp;
+}
+
+.row:hover
+{
+	background-color: #1c1c20;
+}
+
+.label
+{
+	display: inline-block;
+	width: 300dp;
+}
+
+.value
+{
+	display: inline-block;
+	width: 70dp;
+	text-align: right;
+	color: #a9a9b0;
+}
+
+.hint
+{
+	display: block;
+	color: #85858c;
+	font-size: 14dp;
+	padding: 6dp 10dp 12dp 10dp;
+}
+
+h2
+{
+	display: block;
+	font-weight: 600;
+	font-size: 13dp;
+	letter-spacing: 2dp;
+	color: #c4161c;
+	padding: 14dp 10dp 4dp 10dp;
+}
+
+p
+{
+	padding: 6dp 10dp;
+	line-height: 1.5;
+}
+
+/* a slider */
+input.range
+{
+	display: inline-block;
+	width: 380dp;
+	height: 22dp;
+	vertical-align: middle;
+}
+
+input.range slidertrack
+{
+	margin-top: 9dp;
+	height: 4dp;
+	background-color: #34343a;
+}
+
+input.range sliderbar
+{
+	width: 12dp;
+	height: 22dp;
+	background-color: #bdbdc2;
+}
+
+input.range sliderbar:hover, input.range sliderbar:active
+{
+	background-color: #ffffff;
+}
+
+input.range sliderarrowdec, input.range sliderarrowinc
+{
+	width: 0;
+	height: 0;
+}
+
+/* a checkbox */
+input.checkbox
+{
+	display: inline-block;
+	width: 18dp;
+	height: 18dp;
+	vertical-align: middle;
+	background-color: #18181b;
+	border: 1dp #5a5a61;
+}
+
+input.checkbox:hover
+{
+	border-color: #9a9aa2;
+}
+
+input.checkbox:checked
+{
+	background-color: #c4161c;
+	border-color: #e2262c;
+}
+
+/* the buttons at the bottom */
+#buttons
+{
+	display: block;
+	text-align: right;
+	padding: 12dp 18dp 16dp 18dp;
+	border-top: 1dp #2e2e33;
+}
+
+button
+{
+	display: inline-block;
+	min-width: 110dp;
+	height: 34dp;
+	line-height: 34dp;
+	margin-left: 10dp;
+	padding: 0 16dp;
+	text-align: center;
+	font-weight: 600;
+	font-size: 15dp;
+	color: #d6d6d6;
+	background-color: #1f1f23;
+	border: 1dp #3a3a40;
+}
+
+button:hover
+{
+	background-color: #2a2a30;
+	color: #ffffff;
+}
+
+button:active
+{
+	background-color: #151518;
+}
+
+button.primary
+{
+	background-color: #a5141a;
+	border-color: #c4161c;
+	color: #ffffff;
+}
+
+button.primary:hover
+{
+	background-color: #c4161c;
+}
+
+/* the About tab */
+#logo
+{
+	display: block;
+	width: 512dp;
+	height: 66dp;
+	margin: 10dp auto 14dp auto;
+}
+
+.fade
+{
+	transition: opacity 0.3s;
+}
+
+.spin
+{
+	display: inline-block;
+	width: 24dp;
+	height: 24dp;
+	margin: 0 10dp;
+	vertical-align: middle;
+	background-color: #c4161c;
+	animation: 1.6s linear infinite rcspin;
+}
+
+@keyframes rcspin
+{
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
+}

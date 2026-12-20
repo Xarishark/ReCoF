@@ -1,0 +1,181 @@
+// ReCoF (B600): draws an RML page of the RmlUi trial into a PNG without the game, with the game's renderer
+// (src/cl_dll/rc_rml_render.cpp) on a hidden window's OpenGL context and a framebuffer object, so a page can be checked
+// and shown from the build machine. tools/rml_preview.py builds and runs it:
+//   rml_preview <folders> <page> <out.tga> <width> <height> [hover x y] [click x y]...
+// The page's files come from the first of the folders (separated by ;) that has them, the cvars model has fixed values
+#include <RmlUi/Core.h>
+#include "../../src/cl_dll/rc_rml_render.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <gl/gl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef void ( APIENTRY *GenFramebuffers_t )( GLsizei, GLuint * );
+typedef void ( APIENTRY *BindFramebuffer_t )( GLenum, GLuint );
+typedef void ( APIENTRY *FramebufferTexture2D_t )( GLenum, GLenum, GLenum, GLuint, GLint );
+#define RC_GL_FRAMEBUFFER			0x8D40
+#define RC_GL_COLOR_ATTACHMENT0		0x8CE0
+
+static char g_szRoots[4][MAX_PATH];
+static int g_nRoots;
+
+class CPreviewSystem : public Rml::SystemInterface
+{
+public:
+	double GetElapsedTime() override { return m_flTime; }
+	bool LogMessage( Rml::Log::Type type, const Rml::String &message ) override
+	{
+		fprintf( stderr, "%s: %s\n", type <= Rml::Log::LT_WARNING ? "warning" : "info", message.c_str() );
+		return true;
+	}
+	double m_flTime = 0;
+};
+
+class CPreviewFiles : public Rml::FileInterface
+{
+public:
+	Rml::FileHandle Open( const Rml::String &path ) override
+	{
+		for ( int i = 0; i < g_nRoots; i++ )
+		{
+			char full[MAX_PATH * 2];
+			_snprintf( full, sizeof( full ), "%s/%s", g_szRoots[i], path.c_str() );
+			FILE *f = fopen( full, "rb" );
+			if ( f )
+				return (Rml::FileHandle)f;
+		}
+		return 0;
+	}
+	void Close( Rml::FileHandle file ) override { fclose( (FILE *)file ); }
+	size_t Read( void *buffer, size_t size, Rml::FileHandle file ) override { return fread( buffer, 1, size, (FILE *)file ); }
+	bool Seek( Rml::FileHandle file, long offset, int origin ) override { return fseek( (FILE *)file, offset, origin ) == 0; }
+	size_t Tell( Rml::FileHandle file ) override { return ftell( (FILE *)file ); }
+};
+
+static void Fail( const char *what )
+{
+	fprintf( stderr, "rml_preview: %s\n", what );
+	exit( 1 );
+}
+
+int main( int argc, char **argv )
+{
+	if ( argc < 6 )
+		Fail( "usage: rml_preview <folders> <page> <out.tga> <width> <height> [hover x y] [click x y]..." );
+	for ( char *p = strtok( argv[1], ";" ); p && g_nRoots < 4; p = strtok( NULL, ";" ) )
+		strncpy( g_szRoots[g_nRoots++], p, MAX_PATH - 1 );
+	const int w = atoi( argv[4] ), h = atoi( argv[5] );
+
+	// a hidden window for a legacy context like the engine's (RGBA, depth, no stencil)
+	WNDCLASSA wc = {};
+	wc.style = CS_OWNDC;
+	wc.lpfnWndProc = DefWindowProcA;
+	wc.hInstance = GetModuleHandleA( NULL );
+	wc.lpszClassName = "rml_preview";
+	RegisterClassA( &wc );
+	HWND hwnd = CreateWindowA( "rml_preview", "rml_preview", WS_POPUP, 0, 0, 16, 16, NULL, NULL, wc.hInstance, NULL );
+	HDC dc = GetDC( hwnd );
+	PIXELFORMATDESCRIPTOR pfd = { sizeof( pfd ), 1, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, PFD_TYPE_RGBA, 32 };
+	pfd.cDepthBits = 24;
+	SetPixelFormat( dc, ChoosePixelFormat( dc, &pfd ), &pfd );
+	HGLRC rc = wglCreateContext( dc );
+	if ( !rc || !wglMakeCurrent( dc, rc ) )
+		Fail( "no OpenGL context" );
+
+	GenFramebuffers_t GenFramebuffers = (GenFramebuffers_t)wglGetProcAddress( "glGenFramebuffersEXT" );
+	BindFramebuffer_t BindFramebuffer = (BindFramebuffer_t)wglGetProcAddress( "glBindFramebufferEXT" );
+	FramebufferTexture2D_t FramebufferTexture2D = (FramebufferTexture2D_t)wglGetProcAddress( "glFramebufferTexture2DEXT" );
+	if ( !GenFramebuffers || !BindFramebuffer || !FramebufferTexture2D )
+		Fail( "no framebuffer objects" );
+	GLuint tex, fbo;
+	glGenTextures( 1, &tex );
+	glBindTexture( GL_TEXTURE_2D, tex );
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+	glBindTexture( GL_TEXTURE_2D, 0 );
+	GenFramebuffers( 1, &fbo );
+	BindFramebuffer( RC_GL_FRAMEBUFFER, fbo );
+	FramebufferTexture2D( RC_GL_FRAMEBUFFER, RC_GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0 );
+
+	CPreviewSystem system;
+	CPreviewFiles files;
+	CRcRmlRender render;
+	Rml::SetSystemInterface( &system );
+	Rml::SetFileInterface( &files );
+	Rml::SetRenderInterface( &render );
+	Rml::Initialise();
+	Rml::LoadFontFace( "resource/rml/fonts/Inter-Regular-recof.ttf", true );
+	Rml::LoadFontFace( "resource/rml/fonts/Inter-SemiBold-recof.ttf", "Inter", Rml::Style::FontStyle::Normal, (Rml::Style::FontWeight)600 );
+	Rml::Context *context = Rml::CreateContext( "preview", Rml::Vector2i( w, h ) );
+	context->SetDensityIndependentPixelRatio( h / 1080.0f );
+
+	// the trial page's cvars, at the game's defaults
+	static float s_Values[] = { 3, 0.8f, 0.6f, 1, 0, 1, 0.7f, 1, 1, 0, 0, 1 };
+	static const char *s_Names[] = { "sensitivity", "volume", "music", "brightness", "hud_scale", "menu_scale", "gamma",
+		"fov", "crosshair", "smooth_frames", "speedometer", "subtitles" };
+	if ( Rml::DataModelConstructor model = context->CreateDataModel( "cvars" ) )
+	{
+		for ( int i = 0; i < (int)( sizeof( s_Names ) / sizeof( s_Names[0] ) ); i++ )
+		{
+			float *p = &s_Values[i];
+			const bool flag = i >= 8;
+			model.BindFunc( s_Names[i],
+				[p, flag]( Rml::Variant &v ) { if ( flag ) v = *p != 0; else v = *p; },
+				[p, flag]( const Rml::Variant &v ) { *p = flag ? ( v.Get<bool>() ? 1.0f : 0.0f ) : v.Get<float>(); } );
+		}
+	}
+
+	Rml::ElementDocument *doc = context->LoadDocument( argv[2] );
+	if ( !doc )
+		Fail( "could not load the page" );
+	doc->Show();
+
+	// the input on the command line, then a few frames for the transitions
+	for ( int i = 6; i + 2 < argc; i += 3 )
+	{
+		const int x = atoi( argv[i + 1] ), y = atoi( argv[i + 2] );
+		context->Update();
+		context->ProcessMouseMove( x, y, 0 );
+		if ( !strcmp( argv[i], "click" ) )
+		{
+			context->ProcessMouseButtonDown( 0, 0 );
+			context->ProcessMouseButtonUp( 0, 0 );
+		}
+	}
+	for ( int i = 0; i < 20; i++ )
+	{
+		system.m_flTime += 0.05;
+		context->Update();
+	}
+
+	glClearColor( 0.08f, 0.08f, 0.09f, 1 );
+	glClear( GL_COLOR_BUFFER_BIT );
+	render.Begin( w, h );
+	context->Render();
+	render.End();
+	glFinish();
+
+	// a 32-bit TGA, bottom row first as OpenGL reads it
+	unsigned char *pixels = (unsigned char *)malloc( (size_t)w * h * 4 );
+	glReadPixels( 0, 0, w, h, 0x80E1 /* GL_BGRA */, GL_UNSIGNED_BYTE, pixels );
+	FILE *f = fopen( argv[3], "wb" );
+	if ( !f )
+		Fail( "could not write the picture" );
+	unsigned char head[18] = { 0, 0, 2 };
+	head[12] = w & 255; head[13] = w >> 8; head[14] = h & 255; head[15] = h >> 8; head[16] = 32; head[17] = 8;
+	fwrite( head, 1, 18, f );
+	fwrite( pixels, 1, (size_t)w * h * 4, f );
+	fclose( f );
+
+	GLenum err = glGetError();
+	if ( err )
+		fprintf( stderr, "warning: GL error 0x%x\n", err );
+	Rml::Shutdown();
+	wglMakeCurrent( NULL, NULL );
+	wglDeleteContext( rc );
+	DestroyWindow( hwnd );
+	return 0;
+}

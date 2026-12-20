@@ -93,8 +93,13 @@ def main():
         print("replaced %s (sha256 %s)" % (rel, sha256(dest)))
     # files ReCoF adds to the game folder, such as the test launch script
     extra = os.path.join(ROOT, "tools", "dist_extra")
+    # (a folder, such as cryoffear/resource/rml of the RmlUi trial, B600, goes in with its files)
     for name in sorted(os.listdir(extra)) if os.path.isdir(extra) else []:
-        shutil.copyfile(os.path.join(extra, name), os.path.join(DIST, name))
+        src = os.path.join(extra, name)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(DIST, name), dirs_exist_ok=True)
+        else:
+            shutil.copyfile(src, os.path.join(DIST, name))
         print("added    %s" % name)
     print("dist ready: %s" % DIST)
 

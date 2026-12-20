@@ -14,6 +14,17 @@ cryoffear/custom/<folder>/resource/rml/*.rcss      style sheets
 
 While the menu shows, every file a page names is looked for in the campaign's folder first, then in the game's: `/gfx/vgui/menu_logo.tga` is the campaign's own copy if it has one, else the game's. The game's base style sheet is `/resource/rml/rml.rcss` (link it: RmlUi has no default styles), and the Inter font is loaded (`font-family: Inter`, `font-weight: 600` for SemiBold). Music and sounds are the campaign's first too (`mp3/` and `sound/`).
 
+## Fonts
+
+The Inter font of ReCoF's menus is always there (`font-family: Inter`, `font-weight: 600` for SemiBold). A campaign's own font goes in its folder and is loaded by a style sheet:
+
+```css
+@font-face { font-family: "Old Typewriter"; src: resource/rml/fonts/OldTypewriter.ttf; }
+h1 { font-family: "Old Typewriter"; }
+```
+
+The `src` path is from the campaign folder's top (as from the game folder), not from the style sheet; the campaign's copy is read first. A font stays loaded until the game quits. The same works in the scripts' pages ([scripting.md](scripting.md), Pages).
+
 ## Actions
 
 A button's `onclick` (or any event attribute, `onload` on the body included) is one action. Nothing else runs: a campaign page cannot run console commands.

@@ -109,9 +109,16 @@ int RcCampaign_SaveCount( const char *pszKey )
 	return n;
 }
 
+static char s_szMenuFolder[RC_CAMPAIGN_FOLDER];	// B605: the campaign whose own menu shows
+
+void RcCampaign_SetMenuFolder( const char *pszFolder )
+{
+	RcCopy( s_szMenuFolder, pszFolder, sizeof( s_szMenuFolder ) );
+}
+
 void RcCampaign_FilePath( char *pszPath, int len )
 {
-	const char *pszFolder = gEngfuncs.pfnGetCvarString( "rc_campaign" );
+	const char *pszFolder = s_szMenuFolder[0] ? s_szMenuFolder : gEngfuncs.pfnGetCvarString( "rc_campaign" );
 	if ( !pszFolder || !pszFolder[0] || strstr( pszPath, "/custom/" ) || strstr( pszPath, "\\custom\\" ) )
 		return;
 

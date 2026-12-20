@@ -128,6 +128,34 @@ int main( int argc, char **argv )
 		}
 	}
 
+	// a campaign menu's model (B605), with sample values: two of its five slots used
+	struct Slot { int number = 0; bool used = false; Rml::String text; };
+	static Rml::Vector<Slot> s_Slots;
+	for ( int i = 1; i <= 5; i++ )
+	{
+		Slot slot;
+		slot.number = i;
+		slot.used = i <= 2;
+		slot.text = i == 1 ? "Template: first room - Sun Dec 20 21:14:02 2026" : i == 2 ? "Template: last room - Sun Dec 20 21:30:47 2026" : "";
+		s_Slots.push_back( slot );
+	}
+	if ( Rml::DataModelConstructor model = context->CreateDataModel( "campaign" ) )
+	{
+		if ( auto slot = model.RegisterStruct<Slot>() )
+		{
+			slot.RegisterMember( "number", &Slot::number );
+			slot.RegisterMember( "used", &Slot::used );
+			slot.RegisterMember( "text", &Slot::text );
+		}
+		model.RegisterArray<Rml::Vector<Slot>>();
+		model.Bind( "slots", &s_Slots );
+		model.BindFunc( "title", []( Rml::Variant &v ) { v = Rml::String( "ReCoF Template" ); } );
+		model.BindFunc( "author", []( Rml::Variant &v ) { v = Rml::String( "ReCoF" ); } );
+		model.BindFunc( "folder", []( Rml::Variant &v ) { v = Rml::String( "rctemplate" ); } );
+		model.BindFunc( "first_map", []( Rml::Variant &v ) { v = Rml::String( "rctemplate1" ); } );
+		model.BindFunc( "has_saves", []( Rml::Variant &v ) { v = true; } );
+	}
+
 	Rml::ElementDocument *doc = context->LoadDocument( argv[2] );
 	if ( !doc )
 		Fail( "could not load the page" );

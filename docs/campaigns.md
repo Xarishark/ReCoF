@@ -52,6 +52,10 @@ A campaign in its own folder has its own five slots: `SAVE/<folder>_cofsave<n>.s
 
 A campaign can ship its own `skill.cfg` in its folder, written like the game's (`cryoffear/skill.cfg`): one variable and its value per line, such as `sk_stranger_health1 "300"` (the last digit is the difficulty, 1 to 4). When the campaign starts, its values replace the game's; another campaign or the main game puts the game's back. Only the skill variables are read (`sk_...` and the four `bullet_punch` and `blast_punch` values); any other line is left out, so the file cannot run commands or change settings. The console says how many values were set.
 
+## Its own menu
+
+A campaign in its own folder can have a main menu of its own, `resource/rml/menu.rml`, which the game shows when the campaign is picked: its own pictures, music, buttons and pages, written in RML and RCSS. See [campaign-menus.md](campaign-menus.md).
+
 ## What maps may do
 
 - `trigger_command` and `trigger_changecvar` run only what the game itself needs: the commands `map`, `changelevel`, `restart`, `reload`, `echo`, `play`, `speak`, `stopsound`, and a list of variables maps use: the movement values (`sv_gravity`, `sv_friction`, `sv_maxspeed` and the other physics values), the sky (`sv_skyname`, `sv_skycolor_*`, `sv_skyvec_*`), `sv_disablehints`, `sv_coop_music`, `map_trigger_ent`, `map_trigger_ent_map`, `mp_allowmonsters`, `mp_falldamage`, `mp_flashlight`, `mp_footsteps`, `room_type`, `v_dark` and `r_weather`. Anything else is refused with a line in the console. A player who trusts a campaign can type `rc_map_commands 0` to allow everything. A dedicated server refuses nothing.

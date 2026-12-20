@@ -5,6 +5,7 @@ Tools for making Cry of Fear campaigns with ReCoF. The guide is [docs/campaigns.
 | File | What it is |
 |---|---|
 | `cryoffear.fgd` | The entity definitions for Hammer, J.A.C.K. and TrenchBroom: every entity the game has (470), the keys its code reads, its spawnflags, brush or point, and a model preview where the code names one. Made from the game's source by `tools/make_fgd.py`, so it lists what the game really reads. |
+| `template/` | A campaign of two small rooms that shows the usual pieces: a save point, a note, a key and the door it opens, a monster, a level change, a chapter title and an ending with credits. `template/rctemplate` goes into `cryoffear/custom/` as it is; `template/mapsrc` holds its maps as .map files for J.A.C.K. or Hammer. See [template/README.md](template/README.md). Made by `tools/make_template.py`, which also compiles the maps with SDHLT. |
 
 ## Using the FGD
 

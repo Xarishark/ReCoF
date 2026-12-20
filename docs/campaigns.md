@@ -60,7 +60,7 @@ A campaign can ship its own `skill.cfg` in its folder, written like the game's (
 
 ## Making and testing
 
-1. **The editor.** Load `sdk/cryoffear.fgd` in J.A.C.K., Hammer or TrenchBroom (see [sdk/README.md](../sdk/README.md)). It is made from the game's code: each key's description says how the game reads it.
+1. **The editor.** Load `sdk/cryoffear.fgd` in J.A.C.K., Hammer or TrenchBroom (see [sdk/README.md](../sdk/README.md)). It is made from the game's code: each key's description says how the game reads it. The template campaign in [sdk/template](../sdk/template/README.md) shows a save point, a note, a key and its door, a monster, a level change, a chapter title and an ending, with its map sources.
 2. **Compile** as for any GoldSrc map, with the game's WADs.
 3. **Play it from its folder** without the menu: in the console, `rc_campaign mycampaign`, then `map my_map1`. `rc_campaign ""` goes back to the main game. The console says `Campaign folder: custom/mycampaign` when the folder is mounted.
 4. **Check it:** `rc_campaign_check mycampaign` lists

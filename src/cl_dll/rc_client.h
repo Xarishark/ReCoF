@@ -144,5 +144,7 @@ bool RcRml_Key( int down, int key );
 // Frame opens the one rc_campaign_menu asked for once the main menu shows (HUD_Frame)
 bool RcRml_CampaignMenu( const char *pszFolder, const char *pszKey, const char *pszFirstMap, const char *pszTitle, const char *pszAuthor );
 void RcRml_Frame( void );
+// B606: the campaign scripts' pages all close when a map starts (MsgFunc_InitHUD)
+void RcRml_ClosePages( void );
 
 #endif // RC_CLIENT_H

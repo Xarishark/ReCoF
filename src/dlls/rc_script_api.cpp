@@ -841,6 +841,106 @@ static void StoreSetBool( const RcString &k, bool v ) { StoreSetText( k, v ? "1"
 static void StoreRemove( const RcString &k ) { g_RcStore.erase( std::string( k.c_str() ) ); }
 
 //-----------------------------------------------------------------------------
+// B606: pages, a player's own RmlUi pages (client.dll rc_rml.cpp, docs/scripting.md "Pages"). A page is an .rml file
+// of the campaign's resource/rml folder; the script opens and closes it for one player, changes its elements by their
+// id, and hears what its buttons send in OnPage. Each call is one message to that player, or a few for a long text:
+// a user message carries 192 bytes, so a text longer than fits goes ahead in parts the client puts together
+//-----------------------------------------------------------------------------
+int gmsgRcPage;	// player.cpp registers it
+enum { RC_PAGE_OPEN = 1, RC_PAGE_CLOSE, RC_PAGE_TEXT, RC_PAGE_RML, RC_PAGE_CLASS, RC_PAGE_ATTR, RC_PAGE_PART };
+#define RC_PAGE_TEXT_MAX	4000
+
+// letters, digits, _ and - (an id, a class, an attribute); a page also takes / and . and ends in .rml
+static bool PageWord( const RcString &s, bool bPage )
+{
+	if ( s.empty() || s.length() > 63 || ( bPage && ( !Ends( s, ".rml" ) || s.find( ".." ) != RcString::npos || s[0] == '/' ) ) )
+		return false;
+	for ( size_t i = 0; i < s.length(); i++ )
+	{
+		unsigned char c = (unsigned char)s[i];
+		if ( !isalnum( c ) && c != '_' && c != '-' && !( bPage && ( c == '/' || c == '.' ) ) )
+			return false;
+	}
+	return true;
+}
+
+static void PageSend( CBasePlayer *p, int op, const char *a, const char *b, const char *pszText, int flag )
+{
+	if ( !p || !gmsgRcPage )
+		return;
+	std::string text = pszText ? pszText : "";
+	if ( text.length() > RC_PAGE_TEXT_MAX )
+	{
+		RcThrow( "a page text has %d characters, more than %d", (int)text.length(), RC_PAGE_TEXT_MAX );
+		return;
+	}
+	const char *pszLast = "";
+	if ( strlen( a ) + strlen( b ) + text.length() > 160 )
+	{
+		for ( size_t pos = 0; pos < text.length(); pos += 150 )
+		{
+			if ( !RcMessageAllowed() )
+				return;
+			MESSAGE_BEGIN( MSG_ONE, gmsgRcPage, NULL, p->edict() );
+				WRITE_BYTE( RC_PAGE_PART );
+				WRITE_STRING( text.substr( pos, 150 ).c_str() );
+			MESSAGE_END();
+		}
+	}
+	else
+		pszLast = text.c_str();
+	if ( !RcMessageAllowed() )
+		return;
+	MESSAGE_BEGIN( MSG_ONE, gmsgRcPage, NULL, p->edict() );
+		WRITE_BYTE( op );
+		WRITE_STRING( a );
+		WRITE_STRING( b );
+		WRITE_STRING( pszLast );
+		WRITE_BYTE( flag );
+	MESSAGE_END();
+}
+
+static bool PageCheck( const RcString &s, bool bPage, const char *pszWhat )
+{
+	if ( PageWord( s, bPage ) )
+		return true;
+	RcThrow( bPage ? "%s is not a page name: a file of resource/rml ending in .rml, letters, digits, _ - . and /" :
+		"%s is not %s: up to 63 letters, digits, _ and -", s.c_str(), pszWhat );
+	return false;
+}
+
+static void PageOpen( RcEnt *e, const RcString &page, bool bCursor )
+{
+	if ( e->Player() && PageCheck( page, true, "" ) )
+		PageSend( e->Player(), RC_PAGE_OPEN, page.c_str(), "", "", bCursor ? 1 : 0 );
+}
+static void PageClose( RcEnt *e, const RcString &page )
+{
+	if ( e->Player() && ( page.empty() || PageCheck( page, true, "" ) ) )
+		PageSend( e->Player(), RC_PAGE_CLOSE, page.c_str(), "", "", 0 );
+}
+static void PageText( RcEnt *e, const RcString &id, const RcString &text )
+{
+	if ( e->Player() && PageCheck( id, false, "an id" ) )
+		PageSend( e->Player(), RC_PAGE_TEXT, id.c_str(), "", text.c_str(), 0 );
+}
+static void PageRml( RcEnt *e, const RcString &id, const RcString &rml )
+{
+	if ( e->Player() && PageCheck( id, false, "an id" ) )
+		PageSend( e->Player(), RC_PAGE_RML, id.c_str(), "", rml.c_str(), 0 );
+}
+static void PageClass( RcEnt *e, const RcString &id, const RcString &name, bool bOn )
+{
+	if ( e->Player() && PageCheck( id, false, "an id" ) && PageCheck( name, false, "a class name" ) )
+		PageSend( e->Player(), RC_PAGE_CLASS, id.c_str(), name.c_str(), "", bOn ? 1 : 0 );
+}
+static void PageAttr( RcEnt *e, const RcString &id, const RcString &name, const RcString &value )
+{
+	if ( e->Player() && PageCheck( id, false, "an id" ) && PageCheck( name, false, "an attribute name" ) )
+		PageSend( e->Player(), RC_PAGE_ATTR, id.c_str(), name.c_str(), value.c_str(), 0 );
+}
+
+//-----------------------------------------------------------------------------
 // the registration
 //-----------------------------------------------------------------------------
 static asIScriptEngine *s_e;
@@ -978,6 +1078,14 @@ void RcScriptRegisterApi( asIScriptEngine *e )
 	M( "Player", "Player", "void PlayMusic(const string &in file, bool loop = false, float fade = 1)", F( PlayerMusic ), "Plays an .mp3 of the mp3 folder (`aphall1.mp3`); a campaign can have its own mp3 folder." );
 	M( "Player", "Player", "void StopMusic(float fade = 1)", F( PlayerStopMusic ), "Stops the music." );
 	M( "Player", "Player", "void SetControl(bool on)", F( PlayerControl ), "False holds the player in place, true lets go. Always give it back." );
+
+	// B606: pages
+	M( "Pages", "Player", "void OpenPage(const string &in page, bool cursor = true)", F( PageOpen ), "Shows a page of the campaign's `resource/rml` folder (`shop.rml`) to this player. With the cursor the player uses it with the mouse and the game waits (a shop, a keypad); without, it only shows over the game (a boss bar, a counter). Script API 2." );
+	M( "Pages", "Player", "void ClosePage(const string &in page = \"\")", F( PageClose ), "Closes that page, or every page of the scripts without a name. Pages close by themselves when a map starts: open them again in `OnMapStart` and `OnMapRestore`." );
+	M( "Pages", "Player", "void SetPageText(const string &in id, const string &in text)", F( PageText ), "The text of the element with that id (`<span id=\"money\"/>`), shown as it is. Up to 4000 characters." );
+	M( "Pages", "Player", "void SetPageRml(const string &in id, const string &in rml)", F( PageRml ), "The content of that element as RML: elements, classes, buttons with `onclick=\"send ...\"`. Up to 4000 characters." );
+	M( "Pages", "Player", "void SetPageClass(const string &in id, const string &in name, bool on = true)", F( PageClass ), "Puts a class on that element or takes it off, for the page's style sheet to show it differently (`hidden`, `selected`)." );
+	M( "Pages", "Player", "void SetPageAttribute(const string &in id, const string &in name, const string &in value)", F( PageAttr ), "Sets an attribute of that element: `value` of an input, `src` of a picture, `style`." );
 
 	// timers
 	G( "Timers", "Timer", "int After(float seconds, TimerFunc@ func)", F( TimerAfter ), "Calls a function of yours (`void Name()`) once, later: `Timer::After(3, @Name)`. Gives a number for `Stop`. Timers end with the map and are not in saves." );

@@ -1,6 +1,6 @@
 # Script API
 
-Everything a campaign's scripts can call, script API 1. The game writes this page itself (`rc_script_api` in the console), so it always matches what is there. How scripts work, with examples, is in [scripting.md](scripting.md).
+Everything a campaign's scripts can call, script API 2. The game writes this page itself (`rc_script_api` in the console), so it always matches what is there. How scripts work, with examples, is in [scripting.md](scripting.md).
 
 ## Events
 
@@ -16,6 +16,7 @@ Functions you write; the game calls them when it is time.
 | `void OnMonsterKilled(Entity@ monster, Entity@ killer)` | A monster was killed. Its body may be gone already (`monster.valid`); its name and class can still be read. `killer` is null when nobody did it. |
 | `void OnUse(Player@ player, Entity@ used)` | A player pressed the use key on something: a button, a door, an item. |
 | `void OnLevelChange(const string &in map)` | The game leaves for another map. The last chance to write to the Store. |
+| `void OnPage(Player@ player, const string &in name, const string &in value)` | A player's page (`OpenPage`) sent something: a button's `send name value`, or `closed` with the page's name when the player closed it with Escape. Check what it says: a page is the player's own game. |
 
 ## Text
 
@@ -102,6 +103,17 @@ Functions you write; the game calls them when it is time.
 | **Player** `void PlayMusic(const string &in file, bool loop = false, float fade = 1)` | Plays an .mp3 of the mp3 folder (`aphall1.mp3`); a campaign can have its own mp3 folder. |
 | **Player** `void StopMusic(float fade = 1)` | Stops the music. |
 | **Player** `void SetControl(bool on)` | False holds the player in place, true lets go. Always give it back. |
+
+## Pages
+
+| Call | What it does |
+|---|---|
+| **Player** `void OpenPage(const string &in page, bool cursor = true)` | Shows a page of the campaign's `resource/rml` folder (`shop.rml`) to this player. With the cursor the player uses it with the mouse and the game waits (a shop, a keypad); without, it only shows over the game (a boss bar, a counter). Script API 2. |
+| **Player** `void ClosePage(const string &in page = "")` | Closes that page, or every page of the scripts without a name. Pages close by themselves when a map starts: open them again in `OnMapStart` and `OnMapRestore`. |
+| **Player** `void SetPageText(const string &in id, const string &in text)` | The text of the element with that id (`<span id="money"/>`), shown as it is. Up to 4000 characters. |
+| **Player** `void SetPageRml(const string &in id, const string &in rml)` | The content of that element as RML: elements, classes, buttons with `onclick="send ..."`. Up to 4000 characters. |
+| **Player** `void SetPageClass(const string &in id, const string &in name, bool on = true)` | Puts a class on that element or takes it off, for the page's style sheet to show it differently (`hidden`, `selected`). |
+| **Player** `void SetPageAttribute(const string &in id, const string &in name, const string &in value)` | Sets an attribute of that element: `value` of an input, `src` of a picture, `style`. |
 
 ## Timers
 

@@ -1382,6 +1382,8 @@ void LinkUserMessages( void )
 	gmsgPlaySFX = REG_USER_MSG( "PlaySFX", -1 );
 	gmsgSaveHack = REG_USER_MSG( "SaveHack", 1 );
 	gmsgRcAchieve = REG_USER_MSG( "RcAchieve", -1 );	// ReCoF (B563): achievements (rc_achieve.cpp)
+	extern int gmsgRcPage;
+	gmsgRcPage = REG_USER_MSG( "RcPage", -1 );	// ReCoF (B606): the scripts' pages (rc_script_api.cpp)
 }
 
 LINK_ENTITY_TO_CLASS( player, CBasePlayer );

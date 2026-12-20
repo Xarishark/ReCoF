@@ -33,6 +33,7 @@
 #include "glmanager.h"
 #include "CgWater_guess.h"
 #include "..\game_shared\vgui_loadtga.h"
+#include "rc_client.h"	// ReCoF (B606)
 #include <direct.h>
 
 //LRC - the fogging fog
@@ -446,6 +447,7 @@ void CHud :: MsgFunc_ViewMode( const char *pszName, int iSize, void *pbuf )
 void CHud :: MsgFunc_InitHUD( const char *pszName, int iSize, void *pbuf )
 {
 //	CONPRINT("MSG:InitHUD");
+	RcRml_ClosePages();	// ReCoF (B606): the scripts' pages close when a map starts
 	//LRC - clear the fog
 	g_fStartDist = 0;
 	g_fEndDist = 0;

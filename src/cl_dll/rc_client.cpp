@@ -938,6 +938,7 @@ void RcClient_Init( void )
 	RcSmooth_Init();	// rc_smooth.cpp (B315): smooth frames
 	RcDiscord_Init();	// rc_discord.cpp (B316): Discord Rich Presence
 	RcPractice_Init();	// rc_practice.cpp (B317): wallhack, novis, disable_vgui
+	RcRml_Init();		// rc_rml.cpp (B600): the RmlUi trial's commands
 	RcPrefetch_Start();	// B363: the files the HUD reads during play, once in the background
 	RcMusic_Init();		// mp3.cpp (B364): rc_music_thread
 	void RcUiFontGuard( void );

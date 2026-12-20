@@ -275,6 +275,7 @@ void IN_Shutdown (void)
 	RcProf_Shutdown();	// ReCoF (B348): the perf log's sampler thread too
 	RcCrash_Shutdown();	// ReCoF (B351): and the crash reporter's threads
 	RcPrefetch_Shutdown();	// ReCoF (B363): and the file prefetch thread
+	RcRml_Shutdown();	// ReCoF (B600): and RmlUi, while the GL context is there
 }
 
 /*

@@ -257,7 +257,16 @@ def main():
     shutil.copyfile(COFLAUNCHAPP, os.path.join(stage, "CoFLaunchApp.exe"))
     staged.append(("CoFLaunchApp.exe", "settings launcher"))
     for name in sorted(os.listdir(EXTRA)):
-        shutil.copyfile(os.path.join(EXTRA, name), os.path.join(stage, name))
+        src = os.path.join(EXTRA, name)
+        if os.path.isdir(src):
+            # a folder of game files, such as cryoffear/resource/rml (the RmlUi trial's pages, B600)
+            shutil.copytree(src, os.path.join(stage, name), dirs_exist_ok=True)
+            for dirpath, _dirs, files in os.walk(src):
+                for f in sorted(files):
+                    rel = os.path.relpath(os.path.join(dirpath, f), EXTRA).replace(os.sep, "/")
+                    staged.append((rel, "RmlUi page or font"))
+            continue
+        shutil.copyfile(src, os.path.join(stage, name))
         if name.endswith("VR.bat"):
             what = "VR test launch (-vr) with the console log on"
         elif name.endswith(".bat"):

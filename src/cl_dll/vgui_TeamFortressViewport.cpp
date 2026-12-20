@@ -2492,6 +2492,7 @@ void TeamFortressViewport::UpdateCursorState()
 		(m_pGameMenu_guess && m_pGameMenu_guess->isVisible()) ||
 		RcCoopMenu_Visible() ||	// ReCoF (B393): the main menu's Story Co-op panel
 		RcAchMenu_Visible() ||	// ReCoF (B564): the Achievements screen
+		RcRml_Visible() ||	// ReCoF (B600): an RmlUi page
 		(m_pPadlock_guess && m_pPadlock_guess->isVisible()) ||
 		(m_pDocuments_guess && m_pDocuments_guess->isVisible()) ||
 		(m_pTelephone_guess && m_pTelephone_guess->isVisible()) ||

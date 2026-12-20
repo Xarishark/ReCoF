@@ -133,4 +133,12 @@ void RcAchieve_Frame( void );
 void RcAchMenu_Open( void );
 bool RcAchMenu_Visible( void );
 
+// rc_rml.cpp (B600): the RmlUi trial (rml_open, rml_demo). Init registers its commands (from RcClient_Init), Shutdown
+// ends RmlUi (from IN_Shutdown); Visible says a page is open (the viewport's cursor), Key gives it the keyboard and
+// returns true for a key the page takes (HUD_Key_Event)
+void RcRml_Init( void );
+void RcRml_Shutdown( void );
+bool RcRml_Visible( void );
+bool RcRml_Key( int down, int key );
+
 #endif // RC_CLIENT_H

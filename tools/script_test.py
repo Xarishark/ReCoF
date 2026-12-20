@@ -46,6 +46,13 @@ def main():
     for i, block in enumerate(re.findall(r"```cpp\n(.*?)```", guide, re.S)):
         with open(os.path.join(camp, "scripts", "maps", "guide_%d.as" % (i + 1)), "w") as f:
             f.write(block + "// expect: guide_%d.as runs\n" % (i + 1))
+    # the template campaign's keypad (B606): its lever opens the keypad, the player types the code
+    tpl = open(os.path.join(ROOT, "sdk", "template", "rctemplate", "scripts", "maps", "rctemplate2.as"), encoding="latin-1").read()
+    tpl += "\nvoid Lever(Player@ who) { OpenKeypad(who); }\n" + "".join("// %s\n" % l for l in [
+        "expect: [sent] hint.rml", "expect: [sent] keypad.rml", "expect: [sent] 1---", "expect: [sent] 1987",
+        "never: ERRORS", "client: rc_page digit 1", "client: rc_page digit 9", "client: rc_page digit 8",
+        "client: rc_page digit 7", "client: rc_page enter"])
+    open(os.path.join(camp, "scripts", "maps", "tpl_keypad.as"), "w", encoding="latin-1").write(tpl)
     os.makedirs(os.path.join(camp, "maps"))
     for n in os.listdir(os.path.join(camp, "scripts", "maps")):
         open(os.path.join(camp, "maps", n[:-3] + ".bsp"), "wb").close()

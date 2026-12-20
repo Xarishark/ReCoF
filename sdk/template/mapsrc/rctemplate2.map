@@ -99,9 +99,9 @@
 }
 {
 "classname" "func_button"
-"target" "tpl_end"
+"target" "tpl_keypad"
 "spawnflags" "1"
-"wait" "-1"
+"wait" "1"
 "speed" "100"
 {
 ( 250 24 96 ) ( 256 24 96 ) ( 256 -24 96 ) c3_metal1 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -111,6 +111,12 @@
 ( 256 24 96 ) ( 250 24 96 ) ( 250 24 48 ) c3_metal1 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1
 ( 256 -24 48 ) ( 250 -24 48 ) ( 250 -24 96 ) c3_metal1 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
+}
+{
+"classname" "trigger_script"
+"targetname" "tpl_keypad"
+"function" "OpenKeypad"
+"origin" "48 0 100"
 }
 {
 "classname" "multi_manager"

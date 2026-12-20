@@ -1,0 +1,19 @@
+<rml>
+<head>
+	<title>Keypad</title>
+	<link type="text/rcss" href="/resource/rml/rml.rcss"/>
+	<link type="text/rcss" href="keypad.rcss"/>
+</head>
+<!-- A page of the scripts (ReCoF B606): opened by OpenPage in scripts/maps/rctemplate2.as. Its buttons "send" to the
+     script's OnPage; the script writes the code into #display and puts the class "wrong" on it. Escape closes it. -->
+<body>
+	<div id="pad">
+		<div id="display">----</div>
+		<div class="row"><button onclick="send digit 1">1</button><button onclick="send digit 2">2</button><button onclick="send digit 3">3</button></div>
+		<div class="row"><button onclick="send digit 4">4</button><button onclick="send digit 5">5</button><button onclick="send digit 6">6</button></div>
+		<div class="row"><button onclick="send digit 7">7</button><button onclick="send digit 8">8</button><button onclick="send digit 9">9</button></div>
+		<div class="row"><button class="dim" onclick="send clear">C</button><button onclick="send digit 0">0</button><button class="go" onclick="send enter">OK</button></div>
+		<button id="close" onclick="close">Close</button>
+	</div>
+</body>
+</rml>

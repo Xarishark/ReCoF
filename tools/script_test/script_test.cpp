@@ -466,6 +466,26 @@ int main( int argc, char **argv )
 	Cmd( "rc_script_check", "test" );
 	Expect( "rc_script_check", "ok      main.as", true );
 	Expect( "rc_script_check", "ERRORS  maps/bad_syntax.as", true );
+	// B602: rc_campaign_check
+	puts( "rc_campaign_check" );
+	g_Out.clear();
+	Cmd( "rc_campaign_check", "test" );
+	Expect( "rc_campaign_check", "Manifest: maps/test.custom, \"Test\" by me, first map check1", true );
+	Expect( "rc_campaign_check", "first map check1: MISSING", false );
+	Expect( "rc_campaign_check", "sound/ambience/missing.wav  (check1)", true );
+	Expect( "rc_campaign_check", "sprites/missing.spr  (check1)", true );
+	Expect( "rc_campaign_check", "maps/c_nowhere.bsp  (check1)", true );
+	Expect( "rc_campaign_check", "nothere.wad  (check1)", true );
+	Expect( "rc_campaign_check", "gfx/env/noskyrt.tga  (check1)", true );
+	Expect( "rc_campaign_check", "models/test.mdl  (check1)", false );
+	Expect( "rc_campaign_check", "Replaces: 1 of the game's files", true );
+	Expect( "rc_campaign_check", "  models/test.mdl", true );
+	Expect( "rc_campaign_check", "sound/doors/test.wav  (custom/other)", true );
+	Expect( "rc_campaign_check", "rc_script_check test compiles them", true );
+	g_Out.clear();
+	Cmd( "rc_campaign_check", "../test" );
+	Expect( "rc_campaign_check outside custom", "usage: rc_campaign_check", true );
+
 	// B601: a campaign's own skill.cfg sets skill values, and nothing else, until another campaign or the main game
 	puts( "a campaign's skill.cfg" );
 	FILE *sk = fopen( "cryoffear/custom/test/skill.cfg", "w" );

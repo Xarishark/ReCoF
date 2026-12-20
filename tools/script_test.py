@@ -13,6 +13,7 @@ import argparse
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -49,6 +50,21 @@ def main():
     for n in os.listdir(os.path.join(camp, "scripts", "maps")):
         open(os.path.join(camp, "maps", n[:-3] + ".bsp"), "wb").close()
 
+    # rc_campaign_check (B602): a map with an entity lump, a manifest, a game file the campaign replaces, a file
+    # another campaign ships too
+    ents = ('{ "classname" "worldspawn" "wad" "\\half-life\\cryoffear\\nothere.wad" "skyname" "nosky" }\n'
+            '{ "classname" "ambient_generic" "message" "ambience/missing.wav" }\n'
+            '{ "classname" "env_sprite" "model" "sprites/missing.spr" }\n'
+            '{ "classname" "monster_furniture" "model" "models/test.mdl" }\n'
+            '{ "classname" "trigger_changelevel" "map" "c_nowhere" }\n').encode() + b"\0"
+    lumps = [(4 + 15 * 8, len(ents))] + [(0, 0)] * 14
+    open(os.path.join(camp, "maps", "check1.bsp"), "wb").write(
+        struct.pack("<i", 30) + b"".join(struct.pack("<ii", o, n) for o, n in lumps) + ents)
+    open(os.path.join(camp, "maps", "test.custom"), "w").write('"firstmap" "check1"\n"description" "Test"\n"author" "me"\n')
+    for rel in ["models/test.mdl", "custom/other/sound/doors/test.wav"]:
+        p = os.path.join(game, *rel.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(b"game")
     vc.check()
     exe = os.path.join(OUT, "script_test.exe")
     inc = ["/I" + os.path.join(ROOT, "src", d) for d in ("dlls", "engine", "common", "pm_shared", "game_shared")]

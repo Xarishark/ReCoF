@@ -1,0 +1,23 @@
+<rml>
+<head>
+	<title>ReCoF Template</title>
+	<link type="text/rcss" href="/resource/rml/rml.rcss"/>
+	<link type="text/rcss" href="menu.rcss"/>
+</head>
+<!-- The campaign's own menu (ReCoF B605). The game shows it when the campaign is picked in Custom Campaign, or started
+     from the launcher's Campaigns page. "campaign" is the campaign's data: title, author, first_map, has_saves and
+     slots (number, used, text), with the settings of docs/rmlui.md. A button runs one action: newgame [1-4],
+     load <1-5>, loadmenu, options, page <file>, music <file>, stopmusic, sound <file>, back, quit. -->
+<body data-model="campaign">
+	<div id="side">
+		<img id="logo" src="/gfx/vgui/menu_logo.tga"/>
+		<div id="title">{{ title }}</div>
+		<div id="author">by {{ author }}</div>
+		<button onclick="newgame">New game</button>
+		<button data-if="has_saves" onclick="page load.rml">Load game</button>
+		<button onclick="options">Options</button>
+		<button class="dim" onclick="back">Back to ReCoF</button>
+	</div>
+	<div id="hint">A menu of the campaign's own: resource/rml/menu.rml in its folder.</div>
+</body>
+</rml>

@@ -22,8 +22,17 @@
 #include "cl_util.h"
 #include "vgui_TeamFortressViewport.h"
 #include "keydefs.h"
+#include "GameMenu_guess.h"
+#include "Difficulty_guess.h"
+#include "SaveLoad_guess.h"
+#include "rc_campaign.h"
 
 #include <string.h>
+
+void IrrKlangPlayMP3_guess( const char *pszFile );	// mp3.cpp
+void IrrKlangSetLoop_guess( bool bLoop );
+void IrrKlangStop_guess( float flFadeTime );
+void IrrKlangPlaySFX_guess( const char *pszFile, int iType, bool bFlag, vec3_t vecOrigin );
 
 #define RC_RML_DEMO		"resource/rml/demo.rml"
 #define RC_RML_FONTS	"resource/rml/fonts/"
@@ -98,10 +107,23 @@ struct RcRmlFile
 	size_t size, pos;
 };
 
+static char s_szRcRmlFolder[RC_CAMPAIGN_FOLDER];	// B605: the campaign whose menu shows: its folder is read first
+
 class CRcRmlFiles : public Rml::FileInterface
 {
 public:
 	Rml::FileHandle Open( const Rml::String &path ) override
+	{
+		// B605: a campaign menu's pictures, fonts and style sheets from the campaign's folder first, then the game's
+		if ( s_szRcRmlFolder[0] && path.compare( 0, 7, "custom/" ) )
+		{
+			if ( Rml::FileHandle f = Load( Rml::String( "custom/" ) + s_szRcRmlFolder + "/" + path ) )
+				return f;
+		}
+		return Load( path );
+	}
+
+	static Rml::FileHandle Load( const Rml::String &path )
 	{
 		int size = 0;
 		byte *data = gEngfuncs.COM_LoadFile( (char *)path.c_str(), 5, &size );
@@ -142,16 +164,27 @@ public:
 };
 
 //-----------------------------------------------------------------------------
-// event attributes: the value is a game command line
+// event attributes: in ReCoF's own pages (rml_open) the value is a game command line; in a campaign's menu it is one of
+// the actions RcRml_CampaignAction knows, never a command (B605)
 //-----------------------------------------------------------------------------
+static bool RcRml_IsCampaignDoc( Rml::ElementDocument *doc );
+static void RcRml_CampaignAction( const Rml::String &line );
+
 class CRcRmlCommand : public Rml::EventListener
 {
 public:
 	CRcRmlCommand( const Rml::String &cmd ) : m_Cmd( cmd ) {}
-	void ProcessEvent( Rml::Event & ) override
+	void ProcessEvent( Rml::Event &event ) override
 	{
-		if ( !m_Cmd.empty() )
-			gEngfuncs.pfnClientCmd( (char *)m_Cmd.c_str() );	// run next frame, out of RmlUi's event dispatch
+		if ( m_Cmd.empty() )
+			return;
+		Rml::Element *el = event.GetCurrentElement();
+		if ( RcRml_IsCampaignDoc( el ? el->GetOwnerDocument() : NULL ) )
+		{
+			RcRml_CampaignAction( m_Cmd );
+			return;
+		}
+		gEngfuncs.pfnClientCmd( (char *)m_Cmd.c_str() );	// run next frame, out of RmlUi's event dispatch
 	}
 	void OnDetach( Rml::Element * ) override { delete this; }
 
@@ -200,6 +233,45 @@ static float RcRmlCvarValue( const char *pszCvar )
 	return c ? c->value : 0;
 }
 
+// the settings above in a data model ("cvars", and the campaign menus' "campaign" too)
+static void RcRml_BindCvars( Rml::DataModelConstructor &model )
+{
+	for ( const RcRmlCvar_t &c : s_RcRmlCvars )
+	{
+		const char *pszCvar = c.pszCvar;
+		if ( c.bFlag )
+			model.BindFunc( c.pszName,
+				[pszCvar]( Rml::Variant &v ) { v = RcRmlCvarValue( pszCvar ) != 0; },
+				[pszCvar]( const Rml::Variant &v ) { gEngfuncs.Cvar_SetValue( (char *)pszCvar, v.Get<bool>() ? 1.0f : 0.0f ); } );
+		else
+			model.BindFunc( c.pszName,
+				[pszCvar]( Rml::Variant &v ) { v = RcRmlCvarValue( pszCvar ); },
+				[pszCvar]( const Rml::Variant &v ) { gEngfuncs.Cvar_SetValue( (char *)pszCvar, v.Get<float>() ); } );
+	}
+}
+
+//-----------------------------------------------------------------------------
+// B605: the campaign whose own menu shows, and its five save slots, for the data model "campaign"
+//-----------------------------------------------------------------------------
+struct RcRmlCampaign_t
+{
+	char szFolder[RC_CAMPAIGN_FOLDER];
+	char szKey[RC_CAMPAIGN_KEY];
+	char szFirstMap[64];
+	char szTitle[64];
+	char szAuthor[64];
+};
+
+struct RcRmlSlot
+{
+	int number = 0;
+	bool used = false;
+	Rml::String text;	// the save info line: the place and the date
+};
+
+static RcRmlCampaign_t		s_RcRmlCamp;
+static Rml::Vector<RcRmlSlot>	s_RcRmlSlots;
+
 //-----------------------------------------------------------------------------
 // the panel: the whole screen, drawn with RmlUi, VGUI1's mouse handed on
 //-----------------------------------------------------------------------------
@@ -210,6 +282,8 @@ static CRcRmlEvents		s_RcRmlEvents;
 static bool				s_bRcRmlUp;			// Rml::Initialise ran
 static Rml::Context		*s_pRcRmlContext;
 static Rml::DataModelHandle	s_RcRmlCvarModel;
+static Rml::DataModelHandle	s_RcRmlCampModel;	// B605
+static Rml::ElementDocument	*s_pRcRmlCampDoc;	// B605: the campaign menu's page that shows
 static Rml::ElementDocument	*s_pRcRmlDoc;
 static char				s_szRcRmlPage[128];
 static bool				s_bRcRmlDebugger;
@@ -315,19 +389,34 @@ static bool RcRml_Start( void )
 
 	if ( Rml::DataModelConstructor model = s_pRcRmlContext->CreateDataModel( "cvars" ) )
 	{
-		for ( const RcRmlCvar_t &c : s_RcRmlCvars )
-		{
-			const char *pszCvar = c.pszCvar;
-			if ( c.bFlag )
-				model.BindFunc( c.pszName,
-					[pszCvar]( Rml::Variant &v ) { v = RcRmlCvarValue( pszCvar ) != 0; },
-					[pszCvar]( const Rml::Variant &v ) { gEngfuncs.Cvar_SetValue( (char *)pszCvar, v.Get<bool>() ? 1.0f : 0.0f ); } );
-			else
-				model.BindFunc( c.pszName,
-					[pszCvar]( Rml::Variant &v ) { v = RcRmlCvarValue( pszCvar ); },
-					[pszCvar]( const Rml::Variant &v ) { gEngfuncs.Cvar_SetValue( (char *)pszCvar, v.Get<float>() ); } );
-		}
+		RcRml_BindCvars( model );
 		s_RcRmlCvarModel = model.GetModelHandle();
+	}
+
+	// B605: a campaign menu's model: the campaign, its save slots and the same settings
+	if ( Rml::DataModelConstructor model = s_pRcRmlContext->CreateDataModel( "campaign" ) )
+	{
+		if ( auto slot = model.RegisterStruct<RcRmlSlot>() )
+		{
+			slot.RegisterMember( "number", &RcRmlSlot::number );
+			slot.RegisterMember( "used", &RcRmlSlot::used );
+			slot.RegisterMember( "text", &RcRmlSlot::text );
+		}
+		model.RegisterArray<Rml::Vector<RcRmlSlot>>();
+		model.Bind( "slots", &s_RcRmlSlots );
+		model.BindFunc( "title", []( Rml::Variant &v ) { v = Rml::String( s_RcRmlCamp.szTitle ); } );
+		model.BindFunc( "author", []( Rml::Variant &v ) { v = Rml::String( s_RcRmlCamp.szAuthor ); } );
+		model.BindFunc( "folder", []( Rml::Variant &v ) { v = Rml::String( s_RcRmlCamp.szFolder ); } );
+		model.BindFunc( "first_map", []( Rml::Variant &v ) { v = Rml::String( s_RcRmlCamp.szFirstMap ); } );
+		model.BindFunc( "has_saves", []( Rml::Variant &v )
+		{
+			bool any = false;
+			for ( const RcRmlSlot &slot : s_RcRmlSlots )
+				any = any || slot.used;
+			v = any;
+		} );
+		RcRml_BindCvars( model );
+		s_RcRmlCampModel = model.GetModelHandle();
 	}
 	return true;
 }
@@ -350,6 +439,8 @@ static void RcRml_Paint( void )
 	RcRml_Fit();
 	if ( s_RcRmlCvarModel )
 		s_RcRmlCvarModel.DirtyAllVariables();
+	if ( s_RcRmlCampModel )
+		s_RcRmlCampModel.DirtyAllVariables();
 	s_pRcRmlContext->Update();
 	s_RcRmlRender.Begin( ScreenWidth, ScreenHeight );
 	s_pRcRmlContext->Render();
@@ -431,32 +522,337 @@ static void RcRmlClose_f( void )
 		Rml::Debugger::SetVisible( false );
 		s_bRcRmlDebugger = false;
 	}
-	RcRml_Show( false );
+	if ( !s_pRcRmlCampDoc )
+		RcRml_Show( false );
 }
+
+static bool RcRml_OpenCampaignPage( const char *pszFile );
+static char s_szRcRmlCampPage[128];
 
 static void RcRmlReload_f( void )
 {
-	if ( !s_pRcRmlDoc )
+	if ( !s_pRcRmlDoc && !s_pRcRmlCampDoc )
 	{
 		gEngfuncs.Con_Printf( "rml_reload: no page is open\n" );
 		return;
 	}
 	Rml::Factory::ClearStyleSheetCache();
 	Rml::Factory::ClearTemplateCache();
-	char page[sizeof( s_szRcRmlPage )];
-	strcpy( page, s_szRcRmlPage );
-	RcRml_Open( page );
+	if ( s_pRcRmlCampDoc )
+	{
+		char page[sizeof( s_szRcRmlCampPage )];
+		strcpy( page, s_szRcRmlCampPage );
+		RcRml_OpenCampaignPage( page );
+	}
+	if ( s_pRcRmlDoc )
+	{
+		char page[sizeof( s_szRcRmlPage )];
+		strcpy( page, s_szRcRmlPage );
+		RcRml_Open( page );
+	}
 }
 
 static void RcRmlDebug_f( void )
 {
-	if ( !s_pRcRmlDoc )
+	if ( !s_pRcRmlDoc && !s_pRcRmlCampDoc )
 	{
 		gEngfuncs.Con_Printf( "rml_debug: open a page first (rml_demo)\n" );
 		return;
 	}
 	s_bRcRmlDebugger = !s_bRcRmlDebugger;
 	Rml::Debugger::SetVisible( s_bRcRmlDebugger );
+}
+
+
+//-----------------------------------------------------------------------------
+// B605: a campaign's own menu. A campaign in cryoffear/custom/<folder>/ that has resource/rml/menu.rml shows that page
+// when it is picked in Custom Campaign (CGameMenu::ActionSignal) or opened by rc_campaign_menu <folder> (the
+// launcher's Play beside a campaign). While it shows, the campaign's folder is read first for the page's files, its
+// music and its sounds (RcCampaign_SetMenuFolder), and the data model "campaign" holds its title, author, first map
+// and save slots with the settings of "cvars". Its buttons run only these actions, never console commands:
+//   newgame [1-4]	a new game at that difficulty (1 easy to 4 nightmare), or the game's difficulty screen without one
+//   load <1-5>		loads a slot of the campaign's own;  loadmenu: the game's Load screen with its slots
+//   options		the game's options;  quit: quits the game
+//   page <file>	another page of the campaign's resource/rml folder
+//   music <file>	plays mp3/<file> in a loop;  stopmusic;  sound <file>: plays sound/<file>
+//   back			back to ReCoF's menu (Escape too)
+// A page that cannot be read leaves the game's own way in place (the difficulty screen).
+//-----------------------------------------------------------------------------
+static char s_szRcRmlPending[RC_CAMPAIGN_FOLDER];	// rc_campaign_menu waiting for the main menu
+
+// a page read from a campaign's folder, whatever opened it: its events are actions, never commands (its onload too,
+// which runs before LoadDocument returns)
+static bool RcRml_IsCampaignDoc( Rml::ElementDocument *doc )
+{
+	return doc && !doc->GetSourceURL().compare( 0, 7, "custom/" );
+}
+
+// a file name inside the campaign: no drive, no parent folder, not absolute
+static bool RcRml_PlainName( const char *psz )
+{
+	return psz[0] && psz[0] != '/' && psz[0] != '\\' && !strchr( psz, ':' ) && !strstr( psz, ".." ) && strlen( psz ) < 96;
+}
+
+static void RcRml_ReadSlots( void )
+{
+	s_RcRmlSlots.clear();
+	for ( int slot = 1; slot <= 5; slot++ )
+	{
+		RcRmlSlot s;
+		s.number = slot;
+		char szPath[MAX_PATH];
+		_snprintf( szPath, sizeof( szPath ) - 1, "%s/SAVE/%s_saveinfo%d.cof", gEngfuncs.pfnGetGameDirectory(), s_RcRmlCamp.szKey, slot );
+		szPath[sizeof( szPath ) - 1] = 0;
+		if ( FILE *f = fopen( szPath, "rb" ) )
+		{
+			char line[256] = "";
+			while ( fgets( line, sizeof( line ), f ) )
+			{
+				line[strcspn( line, "\r\n" )] = 0;
+				if ( line[0] )
+					s.text = line;	// the last line, as the Load screen shows it
+			}
+			fclose( f );
+			s.used = true;
+		}
+		s_RcRmlSlots.push_back( s );
+	}
+}
+
+// closes the campaign menu; bBack shows ReCoF's menu again (back, Escape), otherwise the game goes on to what the
+// action started
+static void RcRml_CampaignClose( bool bBack )
+{
+	if ( s_pRcRmlCampDoc )
+		s_pRcRmlCampDoc->Close();
+	s_pRcRmlCampDoc = NULL;
+	s_szRcRmlFolder[0] = 0;
+	RcCampaign_SetMenuFolder( "" );
+	if ( !s_pRcRmlDoc )
+		RcRml_Show( false );
+	if ( bBack && gViewPort && gViewPort->m_pGameMenu_guess )
+	{
+		gViewPort->m_pGameMenu_guess->setVisible( true );	// with ReCoF's menu music again
+		gViewPort->UpdateCursorState();
+	}
+}
+
+static bool RcRml_OpenCampaignPage( const char *pszFile )
+{
+	if ( !RcRml_PlainName( pszFile ) || !RcRml_Start() )
+		return false;
+	RcRml_Fit();
+	char szPath[256];
+	_snprintf( szPath, sizeof( szPath ) - 1, "custom/%s/resource/rml/%s", s_RcRmlCamp.szFolder, pszFile );
+	szPath[sizeof( szPath ) - 1] = 0;
+	Rml::ElementDocument *doc = s_pRcRmlContext->LoadDocument( szPath );
+	if ( !doc )
+	{
+		gEngfuncs.Con_Printf( "Campaign menu: could not open %s\n", szPath );
+		return false;
+	}
+	if ( s_pRcRmlCampDoc )
+		s_pRcRmlCampDoc->Close();
+	s_pRcRmlCampDoc = doc;
+	strncpy( s_szRcRmlCampPage, pszFile, sizeof( s_szRcRmlCampPage ) - 1 );
+	s_szRcRmlCampPage[sizeof( s_szRcRmlCampPage ) - 1] = 0;
+	doc->Show();
+	RcRml_Show( true );
+	return true;
+}
+
+// the campaign's menu, if it has one: true when it shows
+bool RcRml_CampaignMenu( const char *pszFolder, const char *pszKey, const char *pszFirstMap, const char *pszTitle, const char *pszAuthor )
+{
+	if ( !pszFolder || !pszFolder[0] || !RcRml_PlainName( pszFolder ) )
+		return false;
+	char szPath[MAX_PATH];
+	_snprintf( szPath, sizeof( szPath ) - 1, "%s/custom/%s/resource/rml/menu.rml", gEngfuncs.pfnGetGameDirectory(), pszFolder );
+	szPath[sizeof( szPath ) - 1] = 0;
+	if ( GetFileAttributesA( szPath ) == INVALID_FILE_ATTRIBUTES )
+		return false;
+
+	RcRmlCampaign_t &c = s_RcRmlCamp;
+	_snprintf( c.szFolder, sizeof( c.szFolder ) - 1, "%s", pszFolder );
+	_snprintf( c.szKey, sizeof( c.szKey ) - 1, "%s", pszKey ? pszKey : "" );
+	_snprintf( c.szFirstMap, sizeof( c.szFirstMap ) - 1, "%s", pszFirstMap ? pszFirstMap : "" );
+	_snprintf( c.szTitle, sizeof( c.szTitle ) - 1, "%s", pszTitle ? pszTitle : "" );
+	_snprintf( c.szAuthor, sizeof( c.szAuthor ) - 1, "%s", pszAuthor ? pszAuthor : "" );
+	strcpy( s_szRcRmlFolder, c.szFolder );
+	RcCampaign_SetMenuFolder( c.szFolder );
+	RcRml_ReadSlots();
+	if ( !RcRml_OpenCampaignPage( "menu.rml" ) )
+	{
+		s_szRcRmlFolder[0] = 0;
+		RcCampaign_SetMenuFolder( "" );
+		return false;
+	}
+	return true;
+}
+
+// the difficulty screen of the game, with this campaign picked (newgame without a difficulty, or no menu page)
+static void RcRml_CampaignDifficulty( void )
+{
+	if ( !gViewPort || !gViewPort->m_pGameMenu_guess || !gViewPort->m_pDifficulty_guess )
+		return;
+	gViewPort->m_pGameMenu_guess->m_pszCampaign_guess = s_RcRmlCamp.szFirstMap;
+	RcCampaign_Pick( s_RcRmlCamp.szFolder, s_RcRmlCamp.szKey );
+	gViewPort->m_pGameMenu_guess->setVisible( false );
+	gViewPort->m_pDifficulty_guess->setVisible( true );
+	gViewPort->UpdateCursorState();
+}
+
+static void RcRml_CampaignAction( const Rml::String &line )
+{
+	char szVerb[32] = "", szArg[128] = "";
+	sscanf( line.c_str(), "%31s %127[^\n]", szVerb, szArg );
+	const int n = atoi( szArg );
+
+	if ( !strcmp( szVerb, "newgame" ) )
+	{
+		if ( !szArg[0] )
+		{
+			RcRml_CampaignClose( false );
+			RcRml_CampaignDifficulty();
+			return;
+		}
+		if ( n < 1 || n > 4 || !s_RcRmlCamp.szFirstMap[0] )
+			return;
+		char szCmd[128];
+		_snprintf( szCmd, sizeof( szCmd ) - 1, "campaign %s", s_RcRmlCamp.szFirstMap );
+		szCmd[sizeof( szCmd ) - 1] = 0;
+		gEngfuncs.pfnServerCmd( szCmd );
+		RcCampaign_Pick( s_RcRmlCamp.szFolder, s_RcRmlCamp.szKey );
+		RcCampaign_Apply();	// the campaign's folder in the search path at its first map (B575)
+		_snprintf( szCmd, sizeof( szCmd ) - 1, "skillset %d", n );
+		gEngfuncs.pfnServerCmd( szCmd );
+		RcRml_CampaignClose( false );
+		if ( strstr( gEngfuncs.pfnGetLevelName(), "game_menu" ) )
+			IrrKlangStop_guess( 1 );
+	}
+	else if ( !strcmp( szVerb, "load" ) )
+	{
+		if ( n < 1 || n > 5 || (int)s_RcRmlSlots.size() < n || !s_RcRmlSlots[n - 1].used )
+			return;
+		char szCmd[80];
+		RcCampaign_Pick( s_RcRmlCamp.szFolder, s_RcRmlCamp.szKey );
+		RcCampaign_Apply();
+		_snprintf( szCmd, sizeof( szCmd ) - 1, "cofload %d %s", n, s_RcRmlCamp.szKey );
+		szCmd[sizeof( szCmd ) - 1] = 0;
+		gEngfuncs.pfnServerCmd( szCmd );
+		RcRml_CampaignClose( false );
+	}
+	else if ( !strcmp( szVerb, "loadmenu" ) )
+	{
+		CSaveLoad *p = gViewPort ? gViewPort->m_pSaveLoad_guess : NULL;
+		if ( !p )
+			return;
+		RcRml_CampaignClose( false );
+		RcCampaign_Pick( s_RcRmlCamp.szFolder, s_RcRmlCamp.szKey );	// the Load screen shows its slots (B575)
+		if ( gViewPort->m_pGameMenu_guess )
+			gViewPort->m_pGameMenu_guess->setVisible( false );
+		p->m_flSlot1ClickTime_guess = p->m_flSlot2ClickTime_guess = p->m_flSlot3ClickTime_guess = 0;
+		p->m_flSlot4ClickTime_guess = p->m_flSlot5ClickTime_guess = 0;
+		p->m_iMode_guess = 1;
+		p->ReadAllSlots_guess();
+		p->setVisible( true );
+		gViewPort->UpdateCursorState();
+		gEngfuncs.pfnServerCmd( "freeze 1024" );
+	}
+	else if ( !strcmp( szVerb, "options" ) )
+		gEngfuncs.pfnServerCmd( "optionshack 0" );	// as the menu's Options
+	else if ( !strcmp( szVerb, "quit" ) )
+		gEngfuncs.pfnClientCmd( "quit" );
+	else if ( !strcmp( szVerb, "page" ) )
+		RcRml_OpenCampaignPage( szArg );
+	else if ( !strcmp( szVerb, "music" ) && RcRml_PlainName( szArg ) )
+	{
+		IrrKlangSetLoop_guess( true );
+		IrrKlangPlayMP3_guess( szArg );	// mp3/<file>, the campaign's first (RcCampaign_SetMenuFolder)
+	}
+	else if ( !strcmp( szVerb, "stopmusic" ) )
+		IrrKlangStop_guess( 1 );
+	else if ( !strcmp( szVerb, "sound" ) && RcRml_PlainName( szArg ) )
+		IrrKlangPlaySFX_guess( szArg, 0, false, Vector( 0, 0, 0 ) );	// sound/<file>
+	else if ( !strcmp( szVerb, "back" ) )
+		RcRml_CampaignClose( true );
+	else
+		gEngfuncs.Con_Printf( "Campaign menu: \"%s\" is not an action a campaign page can run (docs/campaign-menus.md)\n", line.c_str() );
+}
+
+// the campaign's .custom file: its first map, title and author, as the Custom Campaign list reads them
+static void RcRml_ReadManifest( const char *pszFolder, RcRmlCampaign_t &c )
+{
+	char szPattern[MAX_PATH];
+	_snprintf( szPattern, sizeof( szPattern ) - 1, "%s/custom/%s/maps/*.custom", gEngfuncs.pfnGetGameDirectory(), pszFolder );
+	szPattern[sizeof( szPattern ) - 1] = 0;
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA( szPattern, &fd );
+	if ( h == INVALID_HANDLE_VALUE )
+		return;
+	FindClose( h );
+	char szRel[MAX_PATH];
+	_snprintf( szRel, sizeof( szRel ) - 1, "custom/%s/maps/%s", pszFolder, fd.cFileName );
+	szRel[sizeof( szRel ) - 1] = 0;
+	char *pFile = (char *)gEngfuncs.COM_LoadFile( szRel, 5, NULL );
+	if ( !pFile )
+		return;
+	char token[1024];
+	for ( char *p = gEngfuncs.COM_ParseFile( pFile, token ); p; p = gEngfuncs.COM_ParseFile( p, token ) )
+	{
+		char *pszOut = !stricmp( token, "firstmap" ) ? c.szFirstMap : !stricmp( token, "description" ) ? c.szTitle :
+			!stricmp( token, "author" ) ? c.szAuthor : NULL;
+		if ( !pszOut )
+			continue;
+		p = gEngfuncs.COM_ParseFile( p, token );
+		if ( !p )
+			break;
+		strncpy( pszOut, token, 63 );
+		pszOut[63] = 0;
+	}
+	c.szFirstMap[strcspn( c.szFirstMap, " ;\"\r\n\t%" )] = 0;	// as B591
+	gEngfuncs.COM_FreeFile( pFile );
+}
+
+// rc_campaign_menu <folder>: the campaign's menu as soon as ReCoF's main menu shows (a launch option of the launcher)
+static void RcRmlCampaignMenu_f( void )
+{
+	const char *psz = gEngfuncs.Cmd_Argc() > 1 ? gEngfuncs.Cmd_Argv( 1 ) : "";
+	if ( !RcRml_PlainName( psz ) || strlen( psz ) >= sizeof( s_szRcRmlPending ) )
+	{
+		gEngfuncs.Con_Printf( "rc_campaign_menu <folder in cryoffear/custom>\n" );
+		return;
+	}
+	strcpy( s_szRcRmlPending, psz );
+}
+
+// HUD_Frame
+void RcRml_Frame( void )
+{
+	if ( !s_szRcRmlPending[0] || !gViewPort || !gViewPort->m_pGameMenu_guess || !gViewPort->m_pGameMenu_guess->isVisible() ||
+		!gEngfuncs.GetLocalPlayer() )
+		return;
+	char szFolder[RC_CAMPAIGN_FOLDER];
+	strcpy( szFolder, s_szRcRmlPending );
+	s_szRcRmlPending[0] = 0;
+
+	RcRmlCampaign_t c = {};
+	RcRml_ReadManifest( szFolder, c );
+	if ( !c.szFirstMap[0] )
+	{
+		gEngfuncs.Con_Printf( "rc_campaign_menu: custom/%s has no maps/*.custom with a first map\n", szFolder );
+		return;
+	}
+	RcCampaign_MakeKey( szFolder, c.szKey );
+	gViewPort->m_pGameMenu_guess->setVisible( false );
+	if ( !RcRml_CampaignMenu( szFolder, c.szKey, c.szFirstMap, c.szTitle, c.szAuthor ) )
+	{
+		// no menu of its own: the difficulty screen for it, as the Custom Campaign list does
+		s_RcRmlCamp = c;
+		_snprintf( s_RcRmlCamp.szFolder, sizeof( s_RcRmlCamp.szFolder ) - 1, "%s", szFolder );
+		RcRml_CampaignDifficulty();
+	}
+	gViewPort->UpdateCursorState();
 }
 
 //-----------------------------------------------------------------------------
@@ -500,8 +896,10 @@ bool RcRml_Key( int down, int key )
 		return false;	// the console
 	if ( key == K_ESCAPE )
 	{
-		if ( down )
+		if ( down && s_pRcRmlDoc )
 			RcRmlClose_f();
+		else if ( down && s_pRcRmlCampDoc )
+			RcRml_CampaignClose( true );	// B605: back to ReCoF's menu
 		return true;
 	}
 
@@ -535,6 +933,7 @@ void RcRml_Init( void )
 	gEngfuncs.pfnAddCommand( "rml_close", RcRmlClose_f );
 	gEngfuncs.pfnAddCommand( "rml_reload", RcRmlReload_f );
 	gEngfuncs.pfnAddCommand( "rml_debug", RcRmlDebug_f );
+	gEngfuncs.pfnAddCommand( "rc_campaign_menu", RcRmlCampaignMenu_f );	// B605
 }
 
 // IN_Shutdown, before the engine unloads client.dll; the GL context is still there
@@ -543,7 +942,9 @@ void RcRml_Shutdown( void )
 	if ( !s_bRcRmlUp )
 		return;
 	s_pRcRmlDoc = NULL;
+	s_pRcRmlCampDoc = NULL;
 	s_RcRmlCvarModel = Rml::DataModelHandle();
+	s_RcRmlCampModel = Rml::DataModelHandle();
 	if ( s_pRcRmlContext )
 		Rml::Debugger::Shutdown();
 	Rml::Shutdown();

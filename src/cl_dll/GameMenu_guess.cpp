@@ -17,6 +17,7 @@
 #include "Difficulty_guess.h"
 #include "rc_version.h"
 #include "..\game_shared\vgui_loadtga.h"
+#include "rc_client.h"	// ReCoF (B605): RcRml_CampaignMenu
 #include "rc_vgui1.h"	// ReCoF (B401)
 
 // ReCoF story co-op (B393): the Story Co-op entry, in the row between Host Server and Language (rc_coopmenu.cpp)
@@ -325,6 +326,11 @@ void CGameMenu::ActionSignal( int cmd )
 		setVisible( false );
 		gViewPort->UpdateCursorState();
 		gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
+
+		// ReCoF (B605): a campaign with a menu of its own (resource/rml/menu.rml in its folder) shows it instead
+		const campaign_t_guess &c = m_Campaigns_guess[index];
+		if ( RcRml_CampaignMenu( c.szFolder, c.szKey, c.szFirstMap, c.szDescription, c.szAuthor ) )
+			return;
 
 		if ( gViewPort->m_pDifficulty_guess )
 		{

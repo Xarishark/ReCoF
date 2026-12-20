@@ -20,6 +20,7 @@ game's `cof3.wad`, `cofreal22.wad` and `zhlt.wad`).
 | A monster | `monster_slower`; `skill.cfg` makes slowers tougher in this campaign. |
 | A level change | `trigger_changelevel` (`map`, `landmark`) and an `info_landmark` of the same name in both maps. |
 | A chapter title | `trigger_auto` fires a `cof_chapter` (`message`, `noise`) as the map starts. |
+| Its own menu | `resource/rml/menu.rml` (and `load.rml`, `menu.rcss`): the game shows it when the campaign is picked, instead of the difficulty screen. Its buttons run the actions of docs/campaign-menus.md; `{{ title }}`, `{{ slots[0].text }}` and the rest come from the data model `campaign`. |
 | The ending | A `func_button` fires a `multi_manager`: an `env_fade` to black, then `cof_credits`, which rolls `txtfiles/tpl_credits.txt` (spawnflag 1: no main game unlocks, 4: the credits with the player's statistics). |
 
 ## Checklist for a campaign of your own

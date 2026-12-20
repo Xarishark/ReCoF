@@ -1,0 +1,21 @@
+<rml>
+<head>
+	<title>ReCoF Template: load</title>
+	<link type="text/rcss" href="/resource/rml/rml.rcss"/>
+	<link type="text/rcss" href="menu.rcss"/>
+</head>
+<!-- A second page of the campaign (page load.rml): its five slots, each loaded by "load <n>". -->
+<body data-model="campaign">
+	<div id="side">
+		<img id="logo" src="/gfx/vgui/menu_logo.tga"/>
+		<div id="title">Load game</div>
+		<div id="author">{{ title }}</div>
+		<button data-if="slots[0].used" onclick="load 1">1. {{ slots[0].text }}</button>
+		<button data-if="slots[1].used" onclick="load 2">2. {{ slots[1].text }}</button>
+		<button data-if="slots[2].used" onclick="load 3">3. {{ slots[2].text }}</button>
+		<button data-if="slots[3].used" onclick="load 4">4. {{ slots[3].text }}</button>
+		<button data-if="slots[4].used" onclick="load 5">5. {{ slots[4].text }}</button>
+		<button class="dim" onclick="page menu.rml">Back</button>
+	</div>
+</body>
+</rml>

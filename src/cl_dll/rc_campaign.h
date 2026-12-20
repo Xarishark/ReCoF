@@ -32,4 +32,8 @@ int RcCampaign_SaveCount( const char *pszKey );
 // and has that file, pszPath becomes its copy (the game's own text files: notes, music, subtitles)
 void RcCampaign_FilePath( char *pszPath, int len );
 
+// ReCoF (B605): while a campaign's own menu shows (rc_rml.cpp), its folder is the one RcCampaign_FilePath looks in, so
+// the menu's music and sounds are the campaign's, without changing rc_campaign; empty when no campaign menu shows
+void RcCampaign_SetMenuFolder( const char *pszFolder );
+
 #endif

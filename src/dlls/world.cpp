@@ -771,6 +771,7 @@ void CWorld :: Precache( void )
 	if ( gpGlobals->mapname && !strcmp( STRING( gpGlobals->mapname ), "c_doc_city" ) )
 		CVAR_SET_FLOAT( "difficulty", 2 );
 
+	RcCampaign_Skill();	// ReCoF (B601): a campaign's own skill values, before the rules read them
 	g_pGameRules = InstallGameRules( );
 
 	if ( g_pGameRules )

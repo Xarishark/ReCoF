@@ -44,6 +44,7 @@ static void Alert( ALERT_TYPE, char *f, ... ) { char s[2048]; va_list a; va_star
 static void Reg( cvar_t *c ) { c->string = _strdup( c->string ); c->value = (float)atof( c->string ); g_Cv[c->name] = c; }
 static float GetF( const char *n ) { return Var( n )->value; }
 static const char *GetS( const char *n ) { return Var( n )->string; }
+static void Check( const char *what, bool ok ) { if ( ok ) g_nOk++; else { g_nBad++; printf( "FAILED %s\n", what ); } }
 static int One( void ) { return 1; }
 static int Alloc( const char *s ) { char *d = (char *)malloc( strlen( s ) + 1 ), *o = d; for ( ; *s; s++ ) { if ( *s == '\\' && s[1] == 'n' ) { *o++ = '\n'; s++; } else *o++ = *s; } *o = 0; return (int)d - (int)g_Gl.pStringBase; }
 static const char *Str( int i ) { return g_Gl.pStringBase + i; }
@@ -239,6 +240,15 @@ static void Level( const char *map )
 	b->v.takedamage = DAMAGE_AIM;
 	b->v.health = 5;
 	g_F.pfnServerActivate( g_Ed, g_nEd, g_Gl.maxClients );
+	g_bActive = true;
+}
+
+// a level whose worldspawn runs CWorld::Spawn too (Level only creates it): the rules and the skill values (B601)
+static void WorldLevel( void )
+{
+	Level( "ok_store" );
+	g_bActive = false;
+	g_F.pfnSpawn( &g_Ed[0] );
 	g_bActive = true;
 }
 
@@ -456,6 +466,28 @@ int main( int argc, char **argv )
 	Cmd( "rc_script_check", "test" );
 	Expect( "rc_script_check", "ok      main.as", true );
 	Expect( "rc_script_check", "ERRORS  maps/bad_syntax.as", true );
+	// B601: a campaign's own skill.cfg sets skill values, and nothing else, until another campaign or the main game
+	puts( "a campaign's skill.cfg" );
+	FILE *sk = fopen( "cryoffear/custom/test/skill.cfg", "w" );
+	fputs( "// a test\nsk_syringe_heal1 \"77\"\n  sk_syringe_heal2 12 // a comment\nexec evil.cfg\nsv_cheats 1\nsk_syringe_heal3\n", sk );
+	fclose( sk );
+	SetS( "sk_syringe_heal1", "5" );
+	SetS( "sk_syringe_heal2", "6" );
+	SetS( "sk_syringe_heal3", "7" );
+	SetS( "sv_cheats", "0" );
+	SetS( "rc_campaign", "" );
+	WorldLevel();
+	SetS( "rc_campaign", "test" );
+	WorldLevel();
+	Check( "skill.cfg: its values", GetF( "sk_syringe_heal1" ) == 77 && GetF( "sk_syringe_heal2" ) == 12 && GetF( "sk_syringe_heal3" ) == 7 );
+	Check( "skill.cfg: no other variable", GetF( "sv_cheats" ) == 0 );
+	WorldLevel();
+	Check( "skill.cfg: kept over a level change", GetF( "sk_syringe_heal1" ) == 77 );
+	SetS( "rc_campaign", "" );
+	WorldLevel();
+	Check( "skill.cfg: the game's values in the main game", GetF( "sk_syringe_heal1" ) == 5 && GetF( "sk_syringe_heal2" ) == 6 );
+	remove( "cryoffear/custom/test/skill.cfg" );
+	SetS( "rc_campaign", "test" );
 	printf( "%d checks ok, %d failed\n", g_nOk, g_nBad );
 	return g_nBad != 0;
 }

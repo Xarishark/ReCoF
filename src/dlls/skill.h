@@ -134,6 +134,7 @@ struct skilldata_t
 
 extern	DLL_GLOBAL	skilldata_t	gSkillData;
 float GetSkillCvar( char *pName );
+void RcCampaign_Skill( void );	// ReCoF (B601): a custom campaign's own skill.cfg (skill.cpp)
 
 extern DLL_GLOBAL int		g_iSkillLevel;
 

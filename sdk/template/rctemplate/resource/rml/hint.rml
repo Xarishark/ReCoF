@@ -1,0 +1,11 @@
+<rml>
+<head>
+	<title>Hint</title>
+	<link type="text/rcss" href="/resource/rml/rml.rcss"/>
+	<link type="text/rcss" href="keypad.rcss"/>
+</head>
+<!-- A page that only shows over the game (OpenPage("hint.rml", false)): no cursor, the game goes on. -->
+<body class="hud">
+	<div id="hint">The way out needs a code. Maybe the note in the first room...</div>
+</body>
+</rml>

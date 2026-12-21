@@ -2067,9 +2067,10 @@ static const struct RcMapRule_s
 	// walls that go up between the players (cof-coop's invisible walls)
 	{ "c_down", RC_MATCH_NAME, "spawnm2s", RC_RULE_GATHER, "before the wall goes up" },
 	{ "c_fsewer1", RC_MATCH_NAME, "blockstairs", RC_RULE_GATHER, "before the stairs close" },
-	// B490: a correct photo at a camera_spot_trigger (multispot2 to 11, multispott1) moves the dream on; the wrong
-	// ones (multiwrong, killwrong) do not (CoF_Camera.cpp; cof-coop gathered the far partner)
-	{ "c_nightmare", RC_MATCH_TARGET_PREFIX, "multispot", RC_RULE_GATHER, "to the photographer" },
+	// B612: a correct photo at a camera_spot_trigger (multispot2 to 11) only opens a doorway (wato, door, a light),
+	// which the partner can walk through; the group is gathered where a doorway closes behind the first one past it
+	// (B502 below). B490 gathered at every photo. The last photo's teleports (multispotea, cof_teleport fired by a
+	// scene) take the whole group already (B376).
 	// B491: the elevator (trigger_cofteleport *127, during the hisskam cameras) takes the one who touches it to the
 	// next floor; the others, watching, stayed (cof-coop's elevator follow)
 	{ "c_apartment1", RC_MATCH_MODEL, "*127", RC_RULE_GATHER_WATCHERS, "up with the elevator" },

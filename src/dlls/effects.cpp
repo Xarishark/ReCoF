@@ -11652,7 +11652,7 @@ void CCoFCredits::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 						points = CalculatePoints( pPlayer );
 
 						if ( points <= 2 )
-							m_iGrade = 2;
+							m_iGrade = 7;	// ReCoF (B614): retail gave 2, an A, to the worst runs; F as the Doctor's table and cof_stats give
 
 						if ( points <= 7 && points > 2 )
 							m_iGrade = 6;

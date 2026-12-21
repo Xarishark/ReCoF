@@ -154,5 +154,5 @@
 "origin" "32 0 100"
 "message" "tpl_credits.txt"
 "iuser1" "15"
-"spawnflags" "5"
+"spawnflags" "4"
 }

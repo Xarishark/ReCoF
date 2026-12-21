@@ -127,6 +127,11 @@ def map2(wads):
         # for `map rctemplate2` alone; from the level change the player arrives by the landmark
         entity([("classname", "info_player_start"), ("origin", "-180 0 36"), ("angles", "0 0 0")]),
         entity([("classname", "info_landmark"), ("targetname", "tpl_landmark"), ("origin", "-180 0 64")]),
+        # the way back, use only (spawnflags 2), so it is never touched: the game brings the player over a level
+        # change only when the new map has a trigger_changelevel back to the old one with the same landmark; without
+        # it the player is not restored and the game crashes on the first move
+        entity([("classname", "trigger_changelevel"), ("map", "rctemplate1"), ("landmark", "tpl_landmark"),
+                ("spawnflags", "2")], [box(-252, -24, 0, -240, 24, 96, TRIGGER)]),
         light(0, 0, 140), light(-160, -160, 140), light(160, 160, 140),
         # a chapter title as the map starts
         entity([("classname", "trigger_auto"), ("target", "tpl_chapter"), ("delay", "1"), ("spawnflags", "1")]),
@@ -194,7 +199,7 @@ game's `cof3.wad`, `cofreal22.wad` and `zhlt.wad`).
 | A key | `item_key`: `model` is what lies on the floor, `message` its inventory file (`inventoryitems/tpl_key.txt`, the campaign's own: its `map_name` is what doors ask for). |
 | A locked door | `inter_door`: a brush on the wall that moves the player to its `target`, an `inter_door_exit` on the other side, `lockedby` the key's `map_name`. |
 | A monster | `monster_slower`; `skill.cfg` makes slowers tougher in this campaign. |
-| A level change | `trigger_changelevel` (`map`, `landmark`) and an `info_landmark` of the same name in both maps. |
+| A level change | `trigger_changelevel` (`map`, `landmark`) and an `info_landmark` of the same name in both maps, and in the next map a `trigger_changelevel` back to the first with the same landmark: the game brings the player over only then. When the player must not go back, make that one use only (spawnflags 2), as here. |
 | A chapter title | `trigger_auto` fires a `cof_chapter` (`message`, `noise`) as the map starts. |
 | Its own menu | `resource/rml/menu.rml` (and `load.rml`, `menu.rcss`): the game shows it when the campaign is picked, instead of the difficulty screen. Its buttons run the actions of docs/campaign-menus.md; `{{ title }}`, `{{ slots[0].text }}` and the rest come from the data model `campaign`. |\n| A scripted keypad | In the last room the button calls `OpenKeypad` of `scripts/maps/rctemplate2.as` through a `trigger_script`. The script opens `resource/rml/keypad.rml` for the player; its buttons `send` digits to the script's `OnPage`, which writes the code on the page (`SetPageText`), marks a wrong one (`SetPageClass`) and fires the ending for the right one (1987, in the first room's note). `hint.rml` only shows over the game (`OpenPage("hint.rml", false)`) until then. See docs/scripting.md, Pages. |
 | The ending | `tpl_end`, fired by the script, is a `multi_manager`: an `env_fade` to black, then `cof_credits`, which rolls `txtfiles/tpl_credits.txt` (spawnflag 1: no main game unlocks, 4: the credits with the player's statistics). |

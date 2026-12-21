@@ -61,6 +61,9 @@ cvar_t	cf_recordmodels = {"cf_recordmodels","0", FCVAR_SERVER };
 cvar_t	cf_recordsounds = {"cf_recordsounds","0", FCVAR_SERVER };
 // ReCoF: 1 brings back the retail behavior of every balance fix (damage, health, AI, collision), for runners
 cvar_t	rc_retail_gameplay = {"rc_retail_gameplay","0", FCVAR_SERVER };	// B565: console only, not saved
+// B613: 1 takes a combination's result from the server's item files; 0 (retail) takes the name the client sends, which
+// made any item out of two. Only with sv_cheats 1 can it be 0 (StartFrame puts it back)
+cvar_t	rc_inventorycombine_fix = {"rc_inventorycombine_fix","1", FCVAR_SERVER };
 // ReCoF: 0 removes the bunny hop speed cap (retail and default: 1); sent to client prediction as physinfo "nbh"
 cvar_t	rc_bhopcap = {"rc_bhopcap","1", FCVAR_SERVER | FCVAR_ARCHIVE };
 // ReCoF: 1 brings back the Half-Life ducktap (retail and default: 0); sent to client prediction as physinfo "dkt"
@@ -568,6 +571,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER (&cf_recordmodels);
 	CVAR_REGISTER (&cf_recordsounds);
 	CVAR_REGISTER (&rc_retail_gameplay);
+	CVAR_REGISTER (&rc_inventorycombine_fix);	// ReCoF (B613)
 	CVAR_REGISTER (&rc_bhopcap);
 	CVAR_REGISTER (&rc_ducktap);
 	CVAR_REGISTER (&rc_infinite_stamina);

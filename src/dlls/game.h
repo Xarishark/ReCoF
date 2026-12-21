@@ -42,6 +42,7 @@ extern cvar_t	allowmonsters;
 // Engine Cvars
 extern cvar_t	rc_dominicanpapi;
 extern cvar_t	rc_retail_gameplay;	// ReCoF: 1 restores the retail behavior of the balance fixes
+extern cvar_t	rc_inventorycombine_fix;	// ReCoF (B613): 0 lets the client name a combination's result, as retail did
 extern cvar_t	rc_bhopcap;			// ReCoF: 0 removes the bunny hop speed cap
 extern cvar_t	rc_ducktap;			// ReCoF: 1 brings back the Half-Life ducktap
 extern cvar_t	rc_infinite_stamina;	// ReCoF: 1 gives infinite stamina

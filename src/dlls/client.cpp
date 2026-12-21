@@ -2630,6 +2630,16 @@ void StartFrame( void )
 	if ( g_pGameRules )
 		g_pGameRules->Think();
 
+	// ReCoF (B613): rc_inventorycombine_fix is 1 unless cheats are on
+	static cvar_t *s_pRcCheats = NULL;
+	if ( !s_pRcCheats )
+		s_pRcCheats = CVAR_GET_POINTER( "sv_cheats" );
+	if ( rc_inventorycombine_fix.value != 1 && ( !s_pRcCheats || !s_pRcCheats->value ) )
+	{
+		CVAR_SET_FLOAT( "rc_inventorycombine_fix", 1 );
+		g_engfuncs.pfnServerPrint( "rc_inventorycombine_fix can be changed only with sv_cheats 1\n" );
+	}
+
 	if ( g_fGameOver )
 		return;
 

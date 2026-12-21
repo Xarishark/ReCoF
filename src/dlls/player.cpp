@@ -12115,16 +12115,17 @@ void CBasePlayer::InventoryCombine( int slot1, int slot2, char *result )
 		return;
 	}
 
-	if ( IsSlotFree( inventorySlot[slot1] ) || IsSlotFree( inventorySlot[slot2] ) )
+	// ReCoF (B613): the slots are checked before they are read (retail read inventorySlot[] with the client's numbers)
+	if ( slot1 <= 0 || slot1 > 6 || slot2 <= 0 || slot2 > 6 || slot1 == slot2 )
 	{
-		ALERT( at_console, "COMBINE ERROR: There's nothing in one or both slots: %i %i\n", slot1, slot2 );
+		ALERT( at_console, "COMBINE ERROR: Wrong slots: %i %i\n", slot1, slot2 );
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_ITEM, "inventory/inventory_no.wav", 1, ATTN_NORM, 0, PITCH_NORM );
 		return;
 	}
 
-	if ( slot1 <= 0 || slot1 > 6 || slot2 <= 0 || slot2 > 6 || slot1 == slot2 )
+	if ( IsSlotFree( inventorySlot[slot1] ) || IsSlotFree( inventorySlot[slot2] ) )
 	{
-		ALERT( at_console, "COMBINE ERROR: Wrong slots: %i %i\n", slot1, slot2 );
+		ALERT( at_console, "COMBINE ERROR: There's nothing in one or both slots: %i %i\n", slot1, slot2 );
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_ITEM, "inventory/inventory_no.wav", 1, ATTN_NORM, 0, PITCH_NORM );
 		return;
 	}
@@ -12134,6 +12135,19 @@ void CBasePlayer::InventoryCombine( int slot1, int slot2, char *result )
 
 	char szCompare2[128];
 	sprintf( szCompare2, "%s", GetDescriptionFromItem( "combined_result", (char *)STRING( inventorySlot[slot2] ) ) );
+
+	// ReCoF (B613): the result is the one both items' files name, never the name the client sent: retail gave
+	// whatever followed "inventorycombine <slot> <slot>" for any two items with the same recipe, items without one
+	// included, so the console made any item out of two. rc_inventorycombine_fix 0 (only with sv_cheats 1) is retail
+	if ( rc_inventorycombine_fix.value )
+	{
+		if ( strlen( szCompare1 ) <= 1 || strcmp( szCompare1, szCompare2 ) )
+		{
+			EMIT_SOUND_DYN( ENT( pev ), CHAN_ITEM, "inventory/inventory_no.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+			return;
+		}
+		result = szCompare1;
+	}
 
 	if ( !strcmp( szCompare1, szCompare2 ) )
 	{

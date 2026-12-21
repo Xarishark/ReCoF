@@ -342,6 +342,11 @@ void RcCampaignCheck( const std::string &folder )
 	// what the maps name
 	std::map<std::string, std::set<std::string> > need;	// file, the maps that name it
 	int nNotBsp = 0;
+	// ReCoF (B609): the level changes between the campaign's maps, and each map's landmarks and ways out
+	struct RcCheckChange { std::string from, to, landmark; };
+	std::vector<RcCheckChange> changes;
+	std::map<std::string, std::set<std::string> > landmarks;
+	std::set<std::string> links;	// "from to landmark"
 	for ( size_t m = 0; m < maps.size(); m++ )
 	{
 		std::string bsp;
@@ -355,10 +360,25 @@ void RcCampaignCheck( const std::string &folder )
 		for ( size_t e = 0; e < ents.size(); e++ )
 		{
 			std::string cls;
+			std::string next, landmark, name;
 			for ( size_t k = 0; k < ents[e].size(); k++ )
 			{
 				if ( ents[e][k].first == "classname" )
 					cls = RcCheckLow( ents[e][k].second );
+				else if ( ents[e][k].first == "map" )
+					next = RcCheckLow( ents[e][k].second );
+				else if ( ents[e][k].first == "landmark" )
+					landmark = RcCheckLow( ents[e][k].second );
+				else if ( ents[e][k].first == "targetname" )
+					name = RcCheckLow( ents[e][k].second );
+			}
+			if ( cls == "info_landmark" && !name.empty() )
+				landmarks[RcCheckLow( maps[m] )].insert( name );
+			else if ( cls == "trigger_changelevel" && !next.empty() )
+			{
+				RcCheckChange c = { RcCheckLow( maps[m] ), next, landmark };
+				changes.push_back( c );
+				links.insert( c.from + " " + c.to + " " + c.landmark );
 			}
 			for ( size_t k = 0; k < ents[e].size(); k++ )
 			{
@@ -422,6 +442,32 @@ void RcCampaignCheck( const std::string &folder )
 	RcSay( "Missing: %d of the %d files the maps name are neither in the campaign nor in the game", (int)missing.size(), (int)need.size() );
 	RcCheckList( missing );
 
+	// ReCoF (B609): a level change brings the player over only when the next map has a trigger_changelevel back with
+	// the same landmark (the engine restores the player from the maps the new map links to); without it the game
+	// crashes as the next map starts. A landmark missing in either map breaks the change too.
+	std::set<std::string> own_maps;
+	for ( size_t m = 0; m < maps.size(); m++ )
+		own_maps.insert( RcCheckLow( maps[m] ) );
+	std::vector<std::string> bad_changes;
+	std::set<std::string> seen;
+	for ( size_t i = 0; i < changes.size(); i++ )
+	{
+		const RcCheckChange &c = changes[i];
+		if ( !own_maps.count( c.to ) || !seen.insert( c.from + " " + c.to + " " + c.landmark ).second )
+			continue;	// a map of the game, or the same change twice
+		std::string what = c.from + " to " + c.to + " (landmark " + ( c.landmark.empty() ? "none" : c.landmark ) + "): ";
+		if ( c.landmark.empty() )
+			bad_changes.push_back( what + "no landmark, so the player is not carried over" );
+		else if ( !landmarks[c.from].count( c.landmark ) )
+			bad_changes.push_back( what + "no info_landmark of that name in " + c.from + ", so the change is left out" );
+		else if ( !landmarks[c.to].count( c.landmark ) )
+			bad_changes.push_back( what + "no info_landmark of that name in " + c.to );
+		else if ( !links.count( c.to + " " + c.from + " " + c.landmark ) )
+			bad_changes.push_back( what + c.to + " has no trigger_changelevel back to " + c.from + " with this landmark, so the game crashes as it starts (one that is use only, spawnflags 2, is enough)" );
+	}
+	RcSay( "Level changes: %d between the campaign's maps, %d with a problem", (int)seen.size(), (int)bad_changes.size() );
+	RcCheckList( bad_changes );
+
 	// the game's files it replaces
 	std::vector<std::string> replaced;
 	for ( size_t i = 0; i < files.size(); i++ )
@@ -456,8 +502,8 @@ void RcCampaignCheck( const std::string &folder )
 		scripts = !files[i].rel.compare( 0, 8, "scripts/" );
 	if ( scripts )
 		RcSay( "The campaign has scripts: rc_script_check %s compiles them", folder.c_str() );
-	RcSay( "rc_campaign_check: %d missing, %d replaced, %d shared%s", (int)missing.size(), (int)replaced.size(), (int)shared.size(),
-		nNotBsp ? ", some maps could not be read" : "" );
+	RcSay( "rc_campaign_check: %d missing, %d level change problems, %d replaced, %d shared%s", (int)missing.size(), (int)bad_changes.size(),
+		(int)replaced.size(), (int)shared.size(), nNotBsp ? ", some maps could not be read" : "" );
 }
 
 // rc_campaign_check <folder>, the running campaign without one

@@ -51,6 +51,23 @@ void RcCampaign_Pick( const char *pszFolder, const char *pszKey )
 
 void RcCampaign_PickRunning( void )
 {
+	// ReCoF (B611): a campaign started from the console (rc_campaign <folder>, then map) was never picked in a menu, so
+	// its saves went to the main game's slots; the running one is the folder the engine has mounted. A campaign in
+	// maps/ has no folder and keeps its key.
+	const char *pszMounted = gEngfuncs.pfnGetCvarString( "rc_campaign" );
+	if ( pszMounted && pszMounted[0] && stricmp( pszMounted, s_szRunFolder ) )
+	{
+		RcCopy( s_szRunFolder, pszMounted, sizeof( s_szRunFolder ) );
+		RcCampaign_MakeKey( pszMounted, s_szRunKey );
+		if ( !s_szRunKey[0] )
+			strcpy( s_szRunKey, "campaign" );
+	}
+	else if ( ( !pszMounted || !pszMounted[0] ) && s_szRunFolder[0] )
+	{
+		s_szRunFolder[0] = 0;	// the folder campaign was left from the console: the main game runs
+		s_szRunKey[0] = 0;
+	}
+
 	RcCampaign_Pick( s_szRunFolder, s_szRunKey );
 }
 

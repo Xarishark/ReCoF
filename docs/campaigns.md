@@ -70,6 +70,7 @@ A campaign in its own folder can have a main menu of its own, `resource/rml/menu
 4. **Check it:** `rc_campaign_check mycampaign` lists
    - the campaign's files and size, by folder, and its `.custom` with the first map;
    - what its maps name and nobody has: models, sprites, sounds, music, pictures, the next maps of `trigger_changelevel`, the WADs and the sky faces of `worldspawn`, with the maps that name them;
+   - the level changes between its maps: each `trigger_changelevel` needs its landmark in both maps, and the next map needs a `trigger_changelevel` back with the same landmark, or the game crashes as the next map starts (make that one use only, spawnflags 2, when the player must not go back);
    - the game's files it replaces;
    - files another installed campaign ships under the same name.
    It reads what the maps' entities name, not what the game's code loads for them (a monster's own model), so a monster with a model of your own still needs a play test.

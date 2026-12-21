@@ -457,8 +457,388 @@ void sys_glViewport (GLint x,  GLint y,  GLsizei width,  GLsizei height)
 	(*orig_glViewport) (x, y, width, height);
 }
 
+//-----------------------------------------------------------------------------
+// ReCoF (B599): scaled fullscreen. With -rc_scaled the game draws at the size it was given into a framebuffer object,
+// its window is made to cover the whole monitor, and each buffer swap scales the picture to the window (the aspect
+// ratio kept with black bars, or stretched with -rc_scaled_stretch). The display mode never changes, so alt-tab is
+// instant and OBS and Discord can capture the window. The engine keeps the size of its video mode (game->GetWindowRect
+// gives the mode's width and height, WM_MOVE only the place), so it goes on drawing at that size; the mouse messages
+// are mapped from the window's pixels to the game's, so the menus answer where the cursor is.
+//-----------------------------------------------------------------------------
+void __cdecl add_log (const char * fmt, ...);
+
+#ifndef GL_FRAMEBUFFER
+#define GL_FRAMEBUFFER					0x8D40
+#define GL_READ_FRAMEBUFFER				0x8CA8
+#define GL_DRAW_FRAMEBUFFER				0x8CA9
+#define GL_RENDERBUFFER					0x8D41
+#define GL_COLOR_ATTACHMENT0			0x8CE0
+#define GL_DEPTH_STENCIL_ATTACHMENT		0x821A
+#define GL_DEPTH24_STENCIL8				0x88F0
+#define GL_FRAMEBUFFER_COMPLETE			0x8CD5
+#endif
+
+typedef void	( APIENTRY *RcGenFb_t )( GLsizei, GLuint * );
+typedef void	( APIENTRY *RcBindFb_t )( GLenum, GLuint );
+typedef void	( APIENTRY *RcFbRb_t )( GLenum, GLenum, GLenum, GLuint );
+typedef void	( APIENTRY *RcRbStorage_t )( GLenum, GLenum, GLsizei, GLsizei );
+typedef GLenum	( APIENTRY *RcFbStatus_t )( GLenum );
+typedef void	( APIENTRY *RcBlit_t )( GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum );
+typedef void	( APIENTRY *RcDelFb_t )( GLsizei, const GLuint * );
+
+static struct
+{
+	RcGenFb_t		GenFramebuffers, GenRenderbuffers;
+	RcBindFb_t		BindFramebuffer, BindRenderbuffer;
+	RcFbRb_t		FramebufferRenderbuffer;
+	RcRbStorage_t	RenderbufferStorage;
+	RcFbStatus_t	CheckFramebufferStatus;
+	RcBlit_t		BlitFramebuffer;
+	RcDelFb_t		DeleteFramebuffers, DeleteRenderbuffers;
+} s_rcgl;
+
+int			g_iRcScaledFbo;					// the game's framebuffer while scaled fullscreen draws, else 0 (OtherOGL.cpp)
+static int	s_iRcScaled = -1;				// -1 not decided yet, 0 off, 1 on
+static bool	s_bRcStretch;
+static HWND	s_hRcWnd;
+static WNDPROC s_pfnRcWndProc;
+static GLuint s_uRcColor, s_uRcDepth;
+static int	s_iRcW, s_iRcH;					// the game's size, the framebuffer's
+static int	s_iRcDx, s_iRcDy, s_iRcDw = 1, s_iRcDh = 1;	// where the picture goes in the window
+static RECT	s_rcRcMonitor;
+
+static PROC RcGL( const char *pszCore, const char *pszExt )
+{
+	PROC p = orig_wglGetProcAddress( pszCore );
+	return p ? p : orig_wglGetProcAddress( pszExt );
+}
+
+// the game's framebuffer stands in for the window's: a bind of 0 binds it
+static void APIENTRY sys_RcBindFramebuffer( GLenum target, GLuint fb )
+{
+	s_rcgl.BindFramebuffer( target, ( !fb && g_iRcScaledFbo ) ? (GLuint)g_iRcScaledFbo : fb );
+}
+
+// the window's pixels to the game's, for the mouse messages
+static LRESULT CALLBACK RcScaledWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
+{
+	if ( g_iRcScaledFbo && uMsg >= WM_MOUSEFIRST && uMsg <= 0x020D && uMsg != 0x020A )	// not the wheels
+	{
+		int x = (short)LOWORD( lParam ), y = (short)HIWORD( lParam );
+		x = ( x - s_iRcDx ) * s_iRcW / s_iRcDw;
+		y = ( y - s_iRcDy ) * s_iRcH / s_iRcDh;
+		x = x < 0 ? 0 : x >= s_iRcW ? s_iRcW - 1 : x;
+		y = y < 0 ? 0 : y >= s_iRcH ? s_iRcH - 1 : y;
+		lParam = MAKELPARAM( x, y );
+	}
+	return CallWindowProc( s_pfnRcWndProc, hWnd, uMsg, wParam, lParam );
+}
+
+// hw.dll's VGUI surfaces size their projection and their root panels with GetClientRect and ClientToScreen on the
+// game window (vgui_EngineSurfaceHW.cpp, vgui_intwrap.cpp, vgui_intwrap2.cpp): for them the window is the game's
+// size, and a point of it is where the scaled picture shows it on the screen. hw.dll's imports of the three
+// functions are pointed at these; the client's mouse look (GetCursorPos and SetCursorPos) keeps the real cursor.
+typedef BOOL ( WINAPI *RcClientRect_t )( HWND, LPRECT );
+typedef BOOL ( WINAPI *RcPoint_t )( HWND, LPPOINT );
+static RcClientRect_t	s_pfnRcGetClientRect;
+static RcPoint_t		s_pfnRcClientToScreen, s_pfnRcScreenToClient;
+
+static BOOL WINAPI RcVirtGetClientRect( HWND hWnd, LPRECT prc )
+{
+	if ( g_iRcScaledFbo && hWnd == s_hRcWnd && prc )
+	{
+		SetRect( prc, 0, 0, s_iRcW, s_iRcH );
+		return TRUE;
+	}
+	return s_pfnRcGetClientRect( hWnd, prc );
+}
+
+static BOOL WINAPI RcVirtClientToScreen( HWND hWnd, LPPOINT pt )
+{
+	if ( g_iRcScaledFbo && hWnd == s_hRcWnd && pt )
+	{
+		pt->x = s_rcRcMonitor.left + s_iRcDx + pt->x * s_iRcDw / s_iRcW;
+		pt->y = s_rcRcMonitor.top + s_iRcDy + pt->y * s_iRcDh / s_iRcH;
+		return TRUE;
+	}
+	return s_pfnRcClientToScreen( hWnd, pt );
+}
+
+static BOOL WINAPI RcVirtScreenToClient( HWND hWnd, LPPOINT pt )
+{
+	if ( g_iRcScaledFbo && hWnd == s_hRcWnd && pt )
+	{
+		pt->x = ( pt->x - s_rcRcMonitor.left - s_iRcDx ) * s_iRcW / s_iRcDw;
+		pt->y = ( pt->y - s_rcRcMonitor.top - s_iRcDy ) * s_iRcH / s_iRcDh;
+		return TRUE;
+	}
+	return s_pfnRcScreenToClient( hWnd, pt );
+}
+
+// points a module's import of a user32 function at another
+static void RcHookImport( HMODULE hMod, const char *pszFunc, void *pfnNew )
+{
+	FARPROC pfnOld = GetProcAddress( GetModuleHandleA( "user32.dll" ), pszFunc );
+	BYTE *base = (BYTE *)hMod;
+	if ( !hMod || !pfnOld )
+		return;
+	IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)( base + ( (IMAGE_DOS_HEADER *)base )->e_lfanew );
+	IMAGE_DATA_DIRECTORY *dir = &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+	if ( !dir->VirtualAddress )
+		return;
+	for ( IMAGE_IMPORT_DESCRIPTOR *imp = (IMAGE_IMPORT_DESCRIPTOR *)( base + dir->VirtualAddress ); imp->Name; imp++ )
+	{
+		if ( _stricmp( (const char *)( base + imp->Name ), "user32.dll" ) )
+			continue;
+		for ( DWORD *slot = (DWORD *)( base + imp->FirstThunk ); *slot; slot++ )
+		{
+			if ( *slot != (DWORD)pfnOld )
+				continue;
+			DWORD dwOld;
+			if ( VirtualProtect( slot, sizeof( DWORD ), PAGE_READWRITE, &dwOld ) )
+			{
+				*slot = (DWORD)pfnNew;
+				VirtualProtect( slot, sizeof( DWORD ), dwOld, &dwOld );
+			}
+		}
+	}
+}
+
+// the engine sizes its window for a video mode (AdjustWindowForMode, RcSetMode): that size, less the frame, is the
+// game's new size; the window itself keeps covering the monitor
+typedef BOOL ( WINAPI *RcSetWindowPos_t )( HWND, HWND, int, int, int, int, UINT );
+static RcSetWindowPos_t	s_pfnRcSetWindowPos;
+static int				s_iRcWantW, s_iRcWantH;
+static void				RcMonitorRect( HWND hWnd, RECT *prc );
+
+static BOOL WINAPI RcVirtSetWindowPos( HWND hWnd, HWND hAfter, int x, int y, int cx, int cy, UINT uFlags )
+{
+	if ( !g_iRcScaledFbo || hWnd != s_hRcWnd )
+		return s_pfnRcSetWindowPos( hWnd, hAfter, x, y, cx, cy, uFlags );
+
+	if ( !( uFlags & SWP_NOSIZE ) )
+	{
+		RECT frame = { 0, 0, 0, 0 };
+		AdjustWindowRectEx( &frame, GetWindowLong( hWnd, GWL_STYLE ), FALSE, 0 );
+		int w = cx - ( frame.right - frame.left ), h = cy - ( frame.bottom - frame.top );
+		if ( w >= 64 && h >= 64 )
+		{
+			s_iRcWantW = w;
+			s_iRcWantH = h;
+		}
+	}
+
+	RcMonitorRect( hWnd, &s_rcRcMonitor );
+	SetWindowLong( hWnd, GWL_STYLE, WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS );
+	return s_pfnRcSetWindowPos( hWnd, HWND_TOP, s_rcRcMonitor.left, s_rcRcMonitor.top, s_rcRcMonitor.right - s_rcRcMonitor.left,
+		s_rcRcMonitor.bottom - s_rcRcMonitor.top, ( uFlags & ~( SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER ) ) | SWP_FRAMECHANGED );
+}
+
+static void RcHookEngineWindow( void )
+{
+	HMODULE hUser = GetModuleHandleA( "user32.dll" );
+	HMODULE hEngine = GetModuleHandleA( "hw.dll" );
+	s_pfnRcGetClientRect = (RcClientRect_t)GetProcAddress( hUser, "GetClientRect" );
+	s_pfnRcClientToScreen = (RcPoint_t)GetProcAddress( hUser, "ClientToScreen" );
+	s_pfnRcScreenToClient = (RcPoint_t)GetProcAddress( hUser, "ScreenToClient" );
+	RcHookImport( hEngine, "GetClientRect", (void *)RcVirtGetClientRect );
+	RcHookImport( hEngine, "ClientToScreen", (void *)RcVirtClientToScreen );
+	RcHookImport( hEngine, "ScreenToClient", (void *)RcVirtScreenToClient );
+	s_pfnRcSetWindowPos = (RcSetWindowPos_t)GetProcAddress( hUser, "SetWindowPos" );
+	RcHookImport( hEngine, "SetWindowPos", (void *)RcVirtSetWindowPos );
+}
+
+// the monitor the window is on (MonitorFromWindow is looked up, the VC6 headers lack it)
+static void RcMonitorRect( HWND hWnd, RECT *prc )
+{
+	struct { DWORD cbSize; RECT rcMonitor, rcWork; DWORD dwFlags; } mi;
+	typedef HANDLE ( WINAPI *FromWindow_t )( HWND, DWORD );
+	typedef BOOL ( WINAPI *GetInfo_t )( HANDLE, void * );
+	HMODULE hUser = GetModuleHandleA( "user32.dll" );
+	FromWindow_t pfnFrom = (FromWindow_t)GetProcAddress( hUser, "MonitorFromWindow" );
+	GetInfo_t pfnInfo = (GetInfo_t)GetProcAddress( hUser, "GetMonitorInfoA" );
+	mi.cbSize = sizeof( mi );
+	if ( pfnFrom && pfnInfo && pfnInfo( pfnFrom( hWnd, 2 /* MONITOR_DEFAULTTONEAREST */ ), &mi ) )
+		*prc = mi.rcMonitor;
+	else
+		SetRect( prc, 0, 0, GetSystemMetrics( SM_CXSCREEN ), GetSystemMetrics( SM_CYSCREEN ) );
+}
+
+// a framebuffer of the game's size, colour and depth with stencil
+static bool RcScaledMakeFbo( int w, int h )
+{
+	GLuint fb;
+	if ( g_iRcScaledFbo )
+	{
+		fb = (GLuint)g_iRcScaledFbo;
+		g_iRcScaledFbo = 0;
+		s_rcgl.BindFramebuffer( GL_FRAMEBUFFER, 0 );
+		s_rcgl.DeleteFramebuffers( 1, &fb );
+		s_rcgl.DeleteRenderbuffers( 1, &s_uRcColor );
+		s_rcgl.DeleteRenderbuffers( 1, &s_uRcDepth );
+	}
+
+	s_rcgl.GenRenderbuffers( 1, &s_uRcColor );
+	s_rcgl.BindRenderbuffer( GL_RENDERBUFFER, s_uRcColor );
+	s_rcgl.RenderbufferStorage( GL_RENDERBUFFER, GL_RGBA8, w, h );
+	s_rcgl.GenRenderbuffers( 1, &s_uRcDepth );
+	s_rcgl.BindRenderbuffer( GL_RENDERBUFFER, s_uRcDepth );
+	s_rcgl.RenderbufferStorage( GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, w, h );
+	s_rcgl.BindRenderbuffer( GL_RENDERBUFFER, 0 );
+
+	s_rcgl.GenFramebuffers( 1, &fb );
+	s_rcgl.BindFramebuffer( GL_FRAMEBUFFER, fb );
+	s_rcgl.FramebufferRenderbuffer( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, s_uRcColor );
+	s_rcgl.FramebufferRenderbuffer( GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, s_uRcDepth );
+	if ( s_rcgl.CheckFramebufferStatus( GL_FRAMEBUFFER ) != GL_FRAMEBUFFER_COMPLETE )
+	{
+		s_rcgl.BindFramebuffer( GL_FRAMEBUFFER, 0 );
+		s_rcgl.DeleteFramebuffers( 1, &fb );
+		return false;
+	}
+
+	(*orig_glDrawBuffer)( GL_COLOR_ATTACHMENT0 );
+	(*orig_glReadBuffer)( GL_COLOR_ATTACHMENT0 );
+	s_iRcW = w;
+	s_iRcH = h;
+	g_iRcScaledFbo = (int)fb;
+	add_log( "rc_scaled: game framebuffer %d x %d", w, h );
+	return true;
+}
+
+// the window over the whole monitor, without a frame
+static void RcScaledCoverMonitor( void )
+{
+	RcMonitorRect( s_hRcWnd, &s_rcRcMonitor );
+	SetWindowLong( s_hRcWnd, GWL_STYLE, WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS );
+	SetWindowPos( s_hRcWnd, HWND_TOP, s_rcRcMonitor.left, s_rcRcMonitor.top, s_rcRcMonitor.right - s_rcRcMonitor.left,
+		s_rcRcMonitor.bottom - s_rcRcMonitor.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW );
+}
+
+// decides once, at the first swap with the game's context current
+static void RcScaledStart( HDC hDC )
+{
+	const char *pszCmd = GetCommandLineA();
+	s_iRcScaled = 0;
+	if ( !strstr( pszCmd, "-rc_scaled" ) || strstr( pszCmd, " -vr" ) )
+		return;
+	s_bRcStretch = strstr( pszCmd, "-rc_scaled_stretch" ) != NULL;
+
+	s_rcgl.GenFramebuffers = (RcGenFb_t)RcGL( "glGenFramebuffers", "glGenFramebuffersEXT" );
+	s_rcgl.BindFramebuffer = (RcBindFb_t)RcGL( "glBindFramebuffer", "glBindFramebufferEXT" );
+	s_rcgl.GenRenderbuffers = (RcGenFb_t)RcGL( "glGenRenderbuffers", "glGenRenderbuffersEXT" );
+	s_rcgl.BindRenderbuffer = (RcBindFb_t)RcGL( "glBindRenderbuffer", "glBindRenderbufferEXT" );
+	s_rcgl.FramebufferRenderbuffer = (RcFbRb_t)RcGL( "glFramebufferRenderbuffer", "glFramebufferRenderbufferEXT" );
+	s_rcgl.RenderbufferStorage = (RcRbStorage_t)RcGL( "glRenderbufferStorage", "glRenderbufferStorageEXT" );
+	s_rcgl.CheckFramebufferStatus = (RcFbStatus_t)RcGL( "glCheckFramebufferStatus", "glCheckFramebufferStatusEXT" );
+	s_rcgl.BlitFramebuffer = (RcBlit_t)RcGL( "glBlitFramebuffer", "glBlitFramebufferEXT" );
+	s_rcgl.DeleteFramebuffers = (RcDelFb_t)RcGL( "glDeleteFramebuffers", "glDeleteFramebuffersEXT" );
+	s_rcgl.DeleteRenderbuffers = (RcDelFb_t)RcGL( "glDeleteRenderbuffers", "glDeleteRenderbuffersEXT" );
+	if ( !s_rcgl.GenFramebuffers || !s_rcgl.BindFramebuffer || !s_rcgl.GenRenderbuffers || !s_rcgl.BindRenderbuffer ||
+		!s_rcgl.FramebufferRenderbuffer || !s_rcgl.RenderbufferStorage || !s_rcgl.CheckFramebufferStatus ||
+		!s_rcgl.BlitFramebuffer || !s_rcgl.DeleteFramebuffers || !s_rcgl.DeleteRenderbuffers )
+		return;	// no framebuffer objects: the window stays as it is
+
+	s_hRcWnd = WindowFromDC( hDC );
+	RECT rc;
+	if ( s_hRcWnd && GetClientRect( s_hRcWnd, &rc ) )
+		add_log( "rc_scaled: first swap, window %d x %d", rc.right, rc.bottom );
+	if ( !s_hRcWnd || !GetClientRect( s_hRcWnd, &rc ) || rc.right < 64 || rc.bottom < 64 )
+		return;
+	if ( !RcScaledMakeFbo( rc.right, rc.bottom ) )
+		return;
+
+	s_pfnRcWndProc = (WNDPROC)SetWindowLong( s_hRcWnd, GWL_WNDPROC, (LONG)RcScaledWndProc );
+	RcScaledCoverMonitor();
+	RcHookEngineWindow();
+	s_iRcScaled = 1;
+}
+
+// the game's picture to the window, then the game's framebuffer bound again
+static void RcScaledPresent( HDC hDC )
+{
+	RECT rc;
+	GetClientRect( s_hRcWnd, &rc );	// this module's import, not the one pointed at RcVirtGetClientRect
+	int ww = rc.right, wh = rc.bottom;
+
+	// a video mode change asked for another size (RcVirtSetWindowPos)
+	if ( s_iRcWantW && ( s_iRcWantW != s_iRcW || s_iRcWantH != s_iRcH ) )
+		RcScaledMakeFbo( s_iRcWantW, s_iRcWantH );
+
+	// the window was sized again some other way: that is the game's new size
+	if ( ww != s_rcRcMonitor.right - s_rcRcMonitor.left || wh != s_rcRcMonitor.bottom - s_rcRcMonitor.top )
+	{
+		if ( ww >= 64 && wh >= 64 && ( ww != s_iRcW || wh != s_iRcH ) )
+			RcScaledMakeFbo( ww, wh );
+		RcScaledCoverMonitor();
+		GetClientRect( s_hRcWnd, &rc );
+		ww = rc.right;
+		wh = rc.bottom;
+	}
+
+	if ( s_bRcStretch )
+	{
+		s_iRcDx = s_iRcDy = 0;
+		s_iRcDw = ww;
+		s_iRcDh = wh;
+	}
+	else if ( ww * s_iRcH > wh * s_iRcW )	// the window is wider: bars at the sides
+	{
+		s_iRcDh = wh;
+		s_iRcDw = s_iRcW * wh / s_iRcH;
+		s_iRcDx = ( ww - s_iRcDw ) / 2;
+		s_iRcDy = 0;
+	}
+	else
+	{
+		s_iRcDw = ww;
+		s_iRcDh = s_iRcH * ww / s_iRcW;
+		s_iRcDx = 0;
+		s_iRcDy = ( wh - s_iRcDh ) / 2;
+	}
+	if ( s_iRcDw < 1 ) s_iRcDw = 1;
+	if ( s_iRcDh < 1 ) s_iRcDh = 1;
+
+	GLboolean bScissor = (*orig_glIsEnabled)( GL_SCISSOR_TEST );
+	GLboolean mask[4];
+	GLfloat clear[4];
+	(*orig_glGetBooleanv)( GL_COLOR_WRITEMASK, mask );
+	(*orig_glGetFloatv)( GL_COLOR_CLEAR_VALUE, clear );
+
+	s_rcgl.BindFramebuffer( GL_READ_FRAMEBUFFER, (GLuint)g_iRcScaledFbo );
+	s_rcgl.BindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+	(*orig_glDisable)( GL_SCISSOR_TEST );
+	(*orig_glColorMask)( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
+	if ( s_iRcDw != ww || s_iRcDh != wh )	// black bars only where the picture leaves room
+	{
+		(*orig_glClearColor)( 0, 0, 0, 1 );
+		(*orig_glClear)( GL_COLOR_BUFFER_BIT );
+	}
+	s_rcgl.BlitFramebuffer( 0, 0, s_iRcW, s_iRcH, s_iRcDx, wh - s_iRcDy - s_iRcDh, s_iRcDx + s_iRcDw, wh - s_iRcDy,
+		GL_COLOR_BUFFER_BIT, GL_LINEAR );
+
+	(*orig_wglSwapBuffers)( hDC );
+
+	s_rcgl.BindFramebuffer( GL_FRAMEBUFFER, (GLuint)g_iRcScaledFbo );
+	(*orig_glClearColor)( clear[0], clear[1], clear[2], clear[3] );
+	(*orig_glColorMask)( mask[0], mask[1], mask[2], mask[3] );
+	if ( bScissor )
+		(*orig_glEnable)( GL_SCISSOR_TEST );
+}
+
 PROC sys_wglGetProcAddress(LPCSTR ProcName)
 {
+	// ReCoF (B599): a bind of the window's framebuffer binds the game's while scaled fullscreen draws
+	if ( !strcmp( ProcName, "glBindFramebuffer" ) || !strcmp( ProcName, "glBindFramebufferEXT" ) )
+	{
+		PROC p = orig_wglGetProcAddress( ProcName );
+		if ( !p )
+			return p;
+		if ( !s_rcgl.BindFramebuffer )
+			s_rcgl.BindFramebuffer = (RcBindFb_t)p;
+		return (FARPROC)sys_RcBindFramebuffer;
+	}
+
 	if (!strcmp(ProcName,"glMultiTexCoord2fARB"))
 	{
 		orig_glMultiTexCoord2fARB=(func_glMultiTexCoord2fARB_t)orig_wglGetProcAddress(ProcName);
@@ -489,8 +869,15 @@ void sys_wglSwapBuffers(HDC hDC)
 		s_pfnRcVrSwap( hDC );	// ReCoF VR
 
 	LARGE_INTEGER a, b;
+
+	if ( s_iRcScaled < 0 )
+		RcScaledStart( hDC );	// ReCoF (B599)
+
 	QueryPerformanceCounter( &a );
-	(*orig_wglSwapBuffers) (hDC);
+	if ( g_iRcScaledFbo )
+		RcScaledPresent( hDC );
+	else
+		(*orig_wglSwapBuffers) (hDC);
 	QueryPerformanceCounter( &b );
 	if ( !s_liRcSwapFreq.QuadPart )
 		QueryPerformanceFrequency( &s_liRcSwapFreq );

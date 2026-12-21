@@ -629,8 +629,13 @@ void sys_glDrawArrays (GLenum mode,  GLint first,  GLsizei count)
 	(*orig_glDrawArrays) (mode, first, count);
 }
 
+extern int g_iRcScaledFbo;	// ReCoF (B599): the game's framebuffer while scaled fullscreen draws (opengl32.cpp)
+
 void sys_glDrawBuffer (GLenum mode)
 {
+	// ReCoF (B599): the window's back or front buffer is the game framebuffer's colour then
+	if ( g_iRcScaledFbo && ( mode == GL_BACK || mode == GL_FRONT || mode == GL_FRONT_AND_BACK ) )
+		mode = 0x8CE0;	// GL_COLOR_ATTACHMENT0
 	(*orig_glDrawBuffer) (mode);
 }
 
@@ -1453,6 +1458,8 @@ void sys_glRasterPos4sv (const GLshort *v)
 
 void sys_glReadBuffer (GLenum mode)
 {
+	if ( g_iRcScaledFbo && ( mode == GL_BACK || mode == GL_FRONT ) )	// ReCoF (B599)
+		mode = 0x8CE0;	// GL_COLOR_ATTACHMENT0
 	(*orig_glReadBuffer) (mode);
 }
 

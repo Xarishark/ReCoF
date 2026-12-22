@@ -40,7 +40,7 @@ A button's `onclick` (or any event attribute, `onload` on the body included) is 
 | `music <file>` | Plays `mp3/<file>` in a loop (the campaign's first). |
 | `stopmusic` | Fades the music out. |
 | `sound <file>` | Plays `sound/<file>` once. |
-| `back` | Back to ReCoF's menu (Escape does the same). |
+| `back` | Back to ReCoF's menu. Escape opens the game's Escape menu, as on ReCoF's menu, and the page goes back to ReCoF's menu behind it. |
 | `quit` | Quits the game. |
 
 An action the game does not know is written to the console.

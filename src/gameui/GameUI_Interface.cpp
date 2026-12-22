@@ -414,6 +414,7 @@ int CGameUI::ActivateGameUI()
 	staticPanel->SetVisible(true);
 	g_pTaskbar->SetVisible(true);
 	engine->pfnClientCmd("setpause");
+	engine->pfnClientCmd("rc_gameui_up\n");	// ReCoF (B618): the client's RmlUi page of the main menu goes back to it
 
 	if (g_pTaskbar)
 	{

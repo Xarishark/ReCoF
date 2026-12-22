@@ -125,21 +125,26 @@ void CRcTextLabel::paint()
 // fonts' letters have Arial's widths, but the bold faces' space is twice Arial's (23 pixels in the 30 point
 // "chaptertitle", where Arial has 11.1), so there it is an en and a hair space (0.58 of the size), and a line keeps its
 // length (the chapter title's underline, drawn from the bitmap font's width, fits it); the regular faces need less
-// (credits: a space of 7 pixels against 5.2, made up by the letters at 19 pixels, its 18.7 rounded up)
+// (credits: a space of 5, 7 and 7 pixels against Arial's 3.6, 4.4 and 5.3: a space and a hair space at 13 and 16
+// pixels, and at 19 pixels, its 18.7 rounded up, the letters make up the difference; measured at 800 and 1280 wide)
+#define RC_SPACE		" "
+#define RC_SPACE_HAIR	" \xE2\x80\x8A"
+#define RC_SPACE_WIDE	"\xE2\x80\x82\xE2\x80\x8A"	// an en and a hair space
+
 struct RcHudFace_t
 {
 	const char	*scheme;
 	float		px[3];
 	bool		bold;
-	const char	*space;
+	const char	*space[3];
 };
 
 static const RcHudFace_t s_RcHudFaces[] =
 {
-	{ "credits",		{ 13, 16, 19 },	false,	" " },
-	{ "chaptertitle",	{ 35, 37, 40 },	true,	"\xE2\x80\x82\xE2\x80\x8A" },
-	{ "creditstitle",	{ 27, 29, 32 },	true,	"\xE2\x80\x82\xE2\x80\x8A" },
-	{ "inventory",		{ 13, 13, 13 },	false,	" \xE2\x80\x8A" },
+	{ "credits",		{ 13, 16, 19 },	false,	{ RC_SPACE_HAIR, RC_SPACE_HAIR, RC_SPACE } },
+	{ "chaptertitle",	{ 35, 37, 40 },	true,	{ RC_SPACE_WIDE, RC_SPACE_WIDE, RC_SPACE_WIDE } },
+	{ "creditstitle",	{ 27, 29, 32 },	true,	{ RC_SPACE_WIDE, RC_SPACE_WIDE, RC_SPACE_WIDE } },
+	{ "inventory",		{ 13, 13, 13 },	false,	{ RC_SPACE_HAIR, RC_SPACE_HAIR, RC_SPACE_HAIR } },
 };
 
 // the scheme of a font, or -1
@@ -156,11 +161,16 @@ static int RcHudText_Face( vgui::Font *font )
 	return -1;
 }
 
+// which of the bitmap font sets the screen's width takes: 640, 800, or 1024 and more
+static int RcHudText_Set( void )
+{
+	return ScreenWidth >= 1024 ? 2 : ScreenWidth >= 800 ? 1 : 0;
+}
+
 // HUD size multiplies the size, so a line keeps its proportions at every size
 static float RcHudText_Px( int iFace )
 {
-	int i = ScreenWidth >= 1024 ? 2 : ScreenWidth >= 800 ? 1 : 0;
-	return s_RcHudFaces[iFace].px[i];
+	return s_RcHudFaces[iFace].px[RcHudText_Set()];
 }
 
 static const char s_szRcTextDoc[] =
@@ -261,7 +271,7 @@ bool CRcTextLabel::PaintSmooth( void )
 		for ( char c : rml )
 		{
 			if ( c == ' ' )
-				wide += s_RcHudFaces[m_iFace].space;
+				wide += s_RcHudFaces[m_iFace].space[RcHudText_Set()];
 			else
 				wide += c;
 		}

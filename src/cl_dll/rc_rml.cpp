@@ -342,11 +342,8 @@ public:
 		if ( s_pRcRmlContext )
 			s_pRcRmlContext->ProcessMouseButtonUp( Button( code ), RcRmlMods() );
 	}
-	void mouseWheeled( int delta, vgui::Panel * ) override
-	{
-		if ( s_pRcRmlContext )
-			s_pRcRmlContext->ProcessMouseWheel( (float)-delta, RcRmlMods() );	// VGUI1: up is positive
-	}
+	// B616: VGUI1 gives the wheel to another panel than this one; RcRml_Key takes it from the engine's key events
+	void mouseWheeled( int, vgui::Panel * ) override {}
 	void keyPressed( vgui::KeyCode, vgui::Panel * ) override {}
 	void keyTyped( vgui::KeyCode, vgui::Panel * ) override {}
 	void keyReleased( vgui::KeyCode, vgui::Panel * ) override {}
@@ -1108,7 +1105,15 @@ bool RcRml_Key( int down, int key )
 {
 	if ( !RcRml_Visible() || !s_pRcRmlContext )
 		return false;
-	if ( key >= K_MOUSE1 && key <= K_MOUSE5 || key == K_MWHEELDOWN || key == K_MWHEELUP )
+	if ( key == K_MWHEELDOWN || key == K_MWHEELUP )
+	{
+		// B616: the engine turns the wheel into these keys (sys_sdlwind.cpp); VGUI1 never handed it to the panel, so
+		// no page could be scrolled with the wheel
+		if ( down )
+			s_pRcRmlContext->ProcessMouseWheel( key == K_MWHEELDOWN ? 1.0f : -1.0f, RcRmlMods() );
+		return true;
+	}
+	if ( key >= K_MOUSE1 && key <= K_MOUSE5 )
 		return true;	// VGUI1 hands the mouse to the panel (CRcRmlInput)
 	if ( key == '`' || key == '~' )
 		return false;	// the console

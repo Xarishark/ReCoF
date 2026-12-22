@@ -27,7 +27,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | Binary | crash | save | gameplay | performance | visual | audio | cosmetic | latent | total |
 |---|---|---|---|---|---|---|---|---|---|
 | hl.dll | 12 | 4 | 76 | 13 | 12 | 13 | 9 | 42 | 181 |
-| client.dll | 9 | 2 | 17 | 56 | 30 | 4 | 26 | 18 | 162 |
+| client.dll | 9 | 2 | 17 | 56 | 30 | 4 | 27 | 18 | 163 |
 | hw.dll | 4 | 3 | 11 | 23 | 5 | 3 | 9 | 33 | 91 |
 | GameUI.dll | 0 | 0 | 1 | 1 | 0 | 0 | 9 | 5 | 16 |
 | opengl32.dll | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 2 |
@@ -35,7 +35,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | CoFLaunchApp.exe | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 4 |
 | unknown | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 |
 | tools | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 |
-| all issues | 28 | 8 | 95 | 82 | 46 | 18 | 41 | 95 | 413 |
+| all issues | 28 | 8 | 95 | 82 | 46 | 18 | 42 | 95 | 414 |
 
 ## User reports
 
@@ -588,6 +588,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | B613 | hl.dll | src/dlls/player.cpp (CBasePlayer::InventoryCombine), src/dlls/game.cpp and game.h (rc_inventorycombine_fix), src/dlls/client.cpp (StartFrame) | Any item could be made from two others: the console command `inventorycombine <slot> <slot> <result>` gave the item named by <result> whenever the two items' recipes (combined_result) were the same, and two items without a recipe have the same empty one. The slots were also read before their numbers were checked. | In a game with two items that cannot be combined: `inventorycombine 1 2 inventoryitems/<any item>.txt` in the console. | The user (2026-12-22: "el bug ese que permitia generar items"). The client sends the result it read from its own item file (RECBInventory_guess.cpp); the server compared the two items' combined_result and then stored the client's string (ALLOC_STRING( result )). | gameplay | check | Done: the result is the recipe both items' files name, read by the server; an empty or different recipe is refused with the inventory's no sound, and the slot numbers are checked first. rc_inventorycombine_fix (server, default 1) set to 0 is retail; it can be 0 only with sv_cheats 1 (StartFrame puts it back to 1 with a console line). The game's own combinations (taclight on the Glock, the phone's battery, the item recipes) name the same result on both sides and work as before. | test |
 | B614 | hl.dll | src/dlls/effects.cpp (CCoFCredits::Use, the story's grade table) | The worst story runs got an A: with 2 points or fewer the story's end credits gave grade 2 (A), where the Doctor's table and cof_stats give F for the fewest points. | Finish the story with almost no points (many saves, damage, low accuracy, slow). | Code read (2026-12-02, noted in the vault); retail 1.6a has it. The user asked to fix it (2026-12-22). No achievement reads the grade. | cosmetic | check | Done: 2 points or fewer give F (7). Runners: the grade is only shown at the end. | test |
 | B617 | client.dll | src/cl_dll/rc_rml.cpp (RcRml_CampaignAction, options) | A campaign menu's Options button (the action options, B605) opened the server list instead of the Options window. | The template campaign's menu: Options. | Found on the i5 laptop on 2026-12-22: the Servers window came up. The action sent optionshack 0, which is the main menu's Join Server (CGameMenu case 4); its Options button sends optionshack 2 (case 5). | cosmetic | no | Done: options sends optionshack 2. Tested on the laptop: the template's Options opens the Options window. | fixed |
+| B616 | client.dll | src/cl_dll/rc_rml.cpp (CRcRmlInput::mouseWheeled, RcRml_Key) | No RmlUi page could be scrolled with the mouse wheel: rml_demo's lists, a campaign menu's pages and the scripts' pages moved only by their scroll bars. | Open the Custom Campaign browser (B615) and turn the wheel over the list. | Found on the i5 laptop on 2026-12-22. The engine turns WM_MOUSEWHEEL into the keys K_MWHEELUP and K_MWHEELDOWN (sys_sdlwind.cpp); RcRml_Key took those keys for the panel, expecting VGUI1 to hand it the wheel, but VGUI1 gives it to another panel, so the panel's mouseWheeled never ran. | cosmetic | no | Done: RcRml_Key scrolls the page under the mouse from the wheel keys (ProcessMouseWheel, one line a notch) and mouseWheeled does nothing, so a notch never counts twice. Tested on the laptop: the browser's list scrolls to its last campaigns. | fixed |
 
 ## hw.dll
 

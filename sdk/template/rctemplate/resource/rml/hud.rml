@@ -1,0 +1,23 @@
+<rml>
+<head>
+	<title>HUD</title>
+	<link type="text/rcss" href="/resource/rml/rml.rcss"/>
+	<link type="text/rcss" href="hud.rcss"/>
+</head>
+<!-- The campaign's own HUD (ReCoF B623): drawn over the game while the campaign runs, under the subtitles, hints and
+     in-game screens. The data model "hud" is the game's own values, fresh at every picture: health, dead, stamina,
+     weapon, clip, ammo, ammo_max, hud (false when the HUD is hidden), cutscene, map and time (docs/campaign-hud.md).
+     hide= takes away the parts of Cry of Fear's HUD this page replaces: health, stamina, ammo, crosshair. A script
+     reaches its elements with SetPageText, SetPageClass and SetPageAttribute, as a page's. -->
+<body data-model="hud" hide="health stamina">
+	<div id="hud" data-if="hud">
+		<div data-if="!cutscene">
+			<div id="bars">
+				<div class="bar"><div class="fill health" data-style-width="health + '%'"></div></div>
+				<div class="bar"><div class="fill stamina" data-style-width="stamina + '%'"></div></div>
+			</div>
+			<div id="ammo" data-if="clip >= 0 && ammo >= 0"><span id="clip">{{ clip }}</span> / {{ ammo }}</div>
+		</div>
+	</div>
+</body>
+</rml>

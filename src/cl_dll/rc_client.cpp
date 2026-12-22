@@ -941,6 +941,8 @@ void RcClient_Init( void )
 	RcRml_Init();		// rc_rml.cpp (B600): the RmlUi trial's commands
 	void RcHudText_Init( void );
 	RcHudText_Init();	// rc_hudtext.cpp (B620): rc_hud_font
+	void RcCampHud_Init( void );
+	RcCampHud_Init();	// rc_camphud.cpp (B623): a campaign's HUD page
 	RcPrefetch_Start();	// B363: the files the HUD reads during play, once in the background
 	RcMusic_Init();		// mp3.cpp (B364): rc_music_thread
 	void RcUiFontGuard( void );
@@ -1247,6 +1249,9 @@ void RcClient_Redraw( float flTime, int intermission )
 //-----------------------------------------------------------------------------
 int RcCrosshairOn( void )
 {
+	bool RcCampHud_Hides( int part );
+	if ( RcCampHud_Hides( 8 ) )	// B623: RC_CAMPHUD_CROSSHAIR, a campaign's HUD page has its own
+		return 0;
 	return !rc_crosshair || rc_crosshair->value != 0;
 }
 

@@ -19,6 +19,7 @@
 //
 
 #include "hud.h"
+#include "rc_camphud.h"	// ReCoF (B623)
 #include "cl_util.h"
 #include "parsemsg.h"
 #include "pm_shared.h"
@@ -1187,6 +1188,9 @@ int CHudAmmo::Draw(float flTime)
 
 	// Draw ammo pickup history
 	gHR.DrawAmmoHistory( flTime );
+
+	if ( RcCampHud_Hides( RC_CAMPHUD_AMMO ) )
+		return 1;	// ReCoF (B623): a campaign's HUD page shows its own
 
 	if (!(m_iFlags & HUD_ACTIVE))
 		return 0;

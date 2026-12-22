@@ -634,6 +634,28 @@ static BOOL WINAPI RcVirtSetWindowPos( HWND hWnd, HWND hAfter, int x, int y, int
 		s_rcRcMonitor.bottom - s_rcRcMonitor.top, ( uFlags & ~( SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER ) ) | SWP_FRAMECHANGED );
 }
 
+// full screen (-fullscreen, Options or rc_vidmode mode 0) keeps the desktop's display mode as well: the mode the engine
+// asks for only gives the game's size, which RcVirtSetWindowPos takes, and losing the focus no longer minimizes the
+// window, so it can still be captured
+typedef LONG ( WINAPI *RcCds_t )( DEVMODEA *, DWORD );
+typedef BOOL ( WINAPI *RcShowWindow_t )( HWND, int );
+static RcCds_t			s_pfnRcCds;
+static RcShowWindow_t	s_pfnRcShowWindow;
+
+static LONG WINAPI RcVirtChangeDisplaySettings( DEVMODEA *pdm, DWORD dwFlags )
+{
+	if ( g_iRcScaledFbo && pdm )
+		return DISP_CHANGE_SUCCESSFUL;
+	return s_pfnRcCds( pdm, dwFlags );
+}
+
+static BOOL WINAPI RcVirtShowWindow( HWND hWnd, int nCmd )
+{
+	if ( g_iRcScaledFbo && hWnd == s_hRcWnd && nCmd == SW_MINIMIZE )
+		return TRUE;
+	return s_pfnRcShowWindow( hWnd, nCmd );
+}
+
 static void RcHookEngineWindow( void )
 {
 	HMODULE hUser = GetModuleHandleA( "user32.dll" );
@@ -646,6 +668,10 @@ static void RcHookEngineWindow( void )
 	RcHookImport( hEngine, "ScreenToClient", (void *)RcVirtScreenToClient );
 	s_pfnRcSetWindowPos = (RcSetWindowPos_t)GetProcAddress( hUser, "SetWindowPos" );
 	RcHookImport( hEngine, "SetWindowPos", (void *)RcVirtSetWindowPos );
+	s_pfnRcCds = (RcCds_t)GetProcAddress( hUser, "ChangeDisplaySettingsA" );
+	s_pfnRcShowWindow = (RcShowWindow_t)GetProcAddress( hUser, "ShowWindow" );
+	RcHookImport( hEngine, "ChangeDisplaySettingsA", (void *)RcVirtChangeDisplaySettings );
+	RcHookImport( hEngine, "ShowWindow", (void *)RcVirtShowWindow );
 }
 
 // the monitor the window is on (MonitorFromWindow is looked up, the VC6 headers lack it)
@@ -749,6 +775,19 @@ static void RcScaledStart( HDC hDC )
 		return;
 
 	s_pfnRcWndProc = (WNDPROC)SetWindowLong( s_hRcWnd, GWL_WNDPROC, (LONG)RcScaledWndProc );
+
+	// the engine started in full screen and set its display mode before it loaded this module: the desktop's again
+	DEVMODEA dmCur, dmReg;
+	memset( &dmCur, 0, sizeof( dmCur ) );
+	memset( &dmReg, 0, sizeof( dmReg ) );
+	dmCur.dmSize = dmReg.dmSize = sizeof( DEVMODEA );
+	if ( EnumDisplaySettingsA( NULL, ENUM_CURRENT_SETTINGS, &dmCur ) && EnumDisplaySettingsA( NULL, ENUM_REGISTRY_SETTINGS, &dmReg ) &&
+		( dmCur.dmPelsWidth != dmReg.dmPelsWidth || dmCur.dmPelsHeight != dmReg.dmPelsHeight ) )
+	{
+		ChangeDisplaySettingsA( NULL, 0 );
+		add_log( "rc_scaled: display mode %d x %d, the desktop's %d x %d again", dmCur.dmPelsWidth, dmCur.dmPelsHeight, dmReg.dmPelsWidth, dmReg.dmPelsHeight );
+	}
+
 	RcScaledCoverMonitor();
 	RcHookEngineWindow();
 	s_iRcScaled = 1;

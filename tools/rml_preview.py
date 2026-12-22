@@ -29,6 +29,11 @@ def build():
     if len(objs) < 200 or not all(os.path.exists(o) for o in objs):
         sys.exit("link client.dll first (python tools/build.py link client)")
     os.makedirs(OUT_DIR, exist_ok=True)
+    # B615: the game's DevIL beside the exe, for PNG and JPG pictures (rc_rml_render.cpp RcRml_DecodeDevIL)
+    devil = os.path.join(ROOT, "dist", "devil.dll")
+    if os.path.exists(devil):
+        import shutil
+        shutil.copy(devil, os.path.join(OUT_DIR, "DevIL.dll"))
     obj = os.path.join(OUT_DIR, "rml_preview.obj")
     cl = [msvc1444.cl_path(), "/nologo", "/c", "/O2", "/EHsc", "/MT", "/std:c++17", "/Zc:inline", "/DRMLUI_STATIC_LIB",
           "/DWIN32", "/DNDEBUG", "/I" + os.path.join(ROOT, "src", "external", "RmlUi", "Include"),

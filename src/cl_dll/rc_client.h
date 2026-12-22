@@ -142,6 +142,7 @@ bool RcRml_Visible( void );
 bool RcRml_Key( int down, int key );
 // B605: a campaign's own menu (custom/<folder>/resource/rml/menu.rml): true when it shows (CGameMenu::ActionSignal);
 // Frame opens the one rc_campaign_menu asked for once the main menu shows (HUD_Frame)
+bool RcRml_CampaignBrowser( void );	// B615: the Custom Campaign browser; false when RmlUi cannot show it
 bool RcRml_CampaignMenu( const char *pszFolder, const char *pszKey, const char *pszFirstMap, const char *pszTitle, const char *pszAuthor );
 void RcRml_Frame( void );
 // B606: the campaign scripts' pages all close when a map starts (MsgFunc_InitHUD)

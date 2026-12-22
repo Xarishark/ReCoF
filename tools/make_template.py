@@ -156,7 +156,11 @@ def map2(wads):
 
 
 FILES = {
-    "maps/rctemplate.custom": '"firstmap" "rctemplate1"\n"description" "ReCoF Template"\n"author" "ReCoF"\n',
+    "maps/rctemplate.custom": ('"firstmap" "rctemplate1"\n"description" "ReCoF Template"\n"author" "ReCoF"\n'
+                               '"version" "1.1"\n"icon" "resource/icon.tga"\n"thumbnail" "resource/thumbnail.png"\n'
+                               '"about" "Two small rooms that show the pieces most campaigns use: a save point, a note, a key '
+                               'and its door, a monster, a level change, a chapter title, a scripted keypad and an ending. '
+                               'The map sources are in sdk/template of the ReCoF repository."\n'),
     "inventoryitems/tpl_key.txt": "\n".join([
         '"map_name"', "{", '\tdata\t"tpl_key"', "}", "",
         '"nice_name"', "{", '\tdata\t"Template key"', "}", "",
@@ -201,7 +205,7 @@ game's `cof3.wad`, `cofreal22.wad` and `zhlt.wad`).
 | A monster | `monster_slower`; `skill.cfg` makes slowers tougher in this campaign. |
 | A level change | `trigger_changelevel` (`map`, `landmark`) and an `info_landmark` of the same name in both maps, and in the next map a `trigger_changelevel` back to the first with the same landmark: the game brings the player over only then. When the player must not go back, make that one use only (spawnflags 2), as here. |
 | A chapter title | `trigger_auto` fires a `cof_chapter` (`message`, `noise`) as the map starts. |
-| Its own menu | `resource/rml/menu.rml` (and `load.rml`, `menu.rcss`): the game shows it when the campaign is picked, instead of the difficulty screen. Its buttons run the actions of docs/campaign-menus.md; `{{ title }}`, `{{ slots[0].text }}` and the rest come from the data model `campaign`. |\n| A scripted keypad | In the last room the button calls `OpenKeypad` of `scripts/maps/rctemplate2.as` through a `trigger_script`. The script opens `resource/rml/keypad.rml` for the player; its buttons `send` digits to the script's `OnPage`, which writes the code on the page (`SetPageText`), marks a wrong one (`SetPageClass`) and fires the ending for the right one (1987, in the first room's note). `hint.rml` only shows over the game (`OpenPage("hint.rml", false)`) until then. See docs/scripting.md, Pages. |
+| Its place in the list | `maps/rctemplate.custom` gives an `icon` (`resource/icon.tga`, square), a `thumbnail` (`resource/thumbnail.png`, 16:9), an `about` text and a `version`, which the Custom Campaign browser shows beside the title and author. Pictures can be TGA, PNG, JPG or BMP. |\n| Its own menu | `resource/rml/menu.rml` (and `load.rml`, `menu.rcss`): the game shows it when the campaign is picked, instead of the difficulty screen. Its buttons run the actions of docs/campaign-menus.md; `{{ title }}`, `{{ slots[0].text }}` and the rest come from the data model `campaign`. |\n| A scripted keypad | In the last room the button calls `OpenKeypad` of `scripts/maps/rctemplate2.as` through a `trigger_script`. The script opens `resource/rml/keypad.rml` for the player; its buttons `send` digits to the script's `OnPage`, which writes the code on the page (`SetPageText`), marks a wrong one (`SetPageClass`) and fires the ending for the right one (1987, in the first room's note). `hint.rml` only shows over the game (`OpenPage("hint.rml", false)`) until then. See docs/scripting.md, Pages. |
 | The ending | `tpl_end`, fired by the script, is a `multi_manager`: an `env_fade` to black, then `cof_credits`, which rolls `txtfiles/tpl_credits.txt` (spawnflag 4: the credits with the player's statistics after them; iuser1 is the scroll speed). Never set spawnflag 1 on the one that starts the credits: the client takes it as the message that hides them (the original maps' `scrolltextoff`). |
 
 ## Checklist for a campaign of your own
@@ -257,6 +261,9 @@ def main():
         path = os.path.join(CAMPAIGN, *rel.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         open(path, "w", newline="\r\n").write(text)
+    # B615: the pictures the Custom Campaign browser shows (the .custom file's icon and thumbnail)
+    for name in ("icon.tga", "thumbnail.png"):
+        shutil.copy(os.path.join(ROOT, "tools", "template_assets", name), os.path.join(CAMPAIGN, "resource", name))
     open(os.path.join(OUT, "README.md"), "w", newline="\r\n").write(README)
     print("wrote %s" % OUT)
 

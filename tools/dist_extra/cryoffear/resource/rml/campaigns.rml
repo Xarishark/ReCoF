@@ -1,0 +1,43 @@
+<rml>
+<head>
+	<title>Custom campaigns</title>
+	<link type="text/rcss" href="rml.rcss"/>
+	<link type="text/rcss" href="recof.rcss"/>
+	<link type="text/rcss" href="campaigns.rcss"/>
+</head>
+<!-- ReCoF (B615): the Custom Campaign browser. The data model "campaigns" (src/cl_dll/rc_rml.cpp) has the list of the
+     installed campaigns, the selected one (cur) and the events select, play, load and back. A campaign's icon,
+     thumbnail, about and version come from its .custom file (docs/campaigns.md). -->
+<body data-model="campaigns">
+	<div id="window">
+		<div id="band"><span class="title">CUSTOM CAMPAIGNS</span><span class="sub">{{ list.size }} installed</span></div>
+		<div id="columns">
+			<div id="list">
+				<div class="camp" data-for="c : list" data-class-selected="it_index == sel" data-event-click="select(it_index)">
+					<img class="icon" data-if="c.icon != ''" data-attr-src="c.icon"/>
+					<div class="icon noicon" data-if="c.icon == ''"></div>
+					<div class="text">
+						<div class="name">{{ c.title }}</div>
+						<div class="by">{{ c.author }}</div>
+					</div>
+				</div>
+				<div class="empty" data-if="list.size == 0">No campaign is installed. Install one from the Campaigns page of the ReCoF Launcher, or extract it into cryoffear/custom/.</div>
+			</div>
+			<div id="detail" data-if="sel >= 0">
+				<div id="thumb">
+					<img data-if="cur.thumb != ''" data-attr-src="cur.thumb"/>
+					<div class="nothumb" data-if="cur.thumb == ''">{{ cur.title }}</div>
+				</div>
+				<div id="dtitle">{{ cur.title }}</div>
+				<div id="dmeta"><span data-if="cur.author != ''">by {{ cur.author }}</span><span data-if="cur.version != ''">   version {{ cur.version }}</span></div>
+				<div id="about">{{ cur.about }}</div>
+				<div id="actions">
+					<button class="primary" data-event-click="play">Play</button>
+					<button data-if="cur.saves" data-event-click="load">Load game</button>
+				</div>
+			</div>
+		</div>
+		<div id="buttons"><button data-event-click="back">Back</button></div>
+	</div>
+</body>
+</rml>

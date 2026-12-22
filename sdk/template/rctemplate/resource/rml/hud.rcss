@@ -1,0 +1,58 @@
+/* The template's HUD page. Sizes in dp: 1dp is one line of a 1080 line screen. Fonts the game has: Inter and
+   Liberation Sans (Arial's letter widths). */
+body
+{
+	width: 100%;
+	height: 100%;
+	font-family: Inter;
+	font-size: 20dp;
+	color: #e8e8e8;
+}
+
+#bars
+{
+	position: absolute;
+	left: 40dp;
+	bottom: 40dp;
+	width: 260dp;
+}
+
+.bar
+{
+	height: 12dp;
+	margin-top: 8dp;
+	background-color: rgba(0, 0, 0, 150);
+	border: 1dp rgba(255, 255, 255, 40);
+}
+
+.fill
+{
+	height: 100%;
+}
+
+.health
+{
+	background-color: #b3161c;
+}
+
+.stamina
+{
+	background-color: #3f6fb0;
+}
+
+#ammo
+{
+	position: absolute;
+	left: 40dp;
+	bottom: 84dp;
+	font-family: "Liberation Sans";
+	font-size: 24dp;
+	color: #c8c8c8;
+}
+
+#clip
+{
+	font-size: 40dp;
+	font-weight: bold;
+	color: #f2f2f2;
+}

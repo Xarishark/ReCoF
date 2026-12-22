@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include "rc_client.h"	// ReCoF
 #include "rc_hudtext.h"	// ReCoF (B620): smooth HUD text
+#include "rc_camphud.h"	// ReCoF (B623): a campaign's HUD page
 
 // a method of CHud in 1.6a (called with ecx = &gHUD): the key bound to a command, read from config.cfg
 
@@ -1203,6 +1204,20 @@ void CHUDControl::HandleHUDVisibility_guess()
 		if ( !m_pStaminaBarEmpty_guess->isVisible() )
 			m_pStaminaBarEmpty_guess->setVisible( true );
 	}
+
+	// ReCoF (B623): the parts a campaign's HUD page takes the place of
+	if ( RcCampHud_Hides( RC_CAMPHUD_HEALTH ) )
+	{
+		m_pHealthBar_guess->setVisible( false );
+		m_pHealthBarFull_guess->setVisible( false );
+		m_pHealthBarEmpty_guess->setVisible( false );
+	}
+	if ( RcCampHud_Hides( RC_CAMPHUD_STAMINA ) )
+	{
+		m_pStaminaBar_guess->setVisible( false );
+		m_pStaminaBarFull_guess->setVisible( false );
+		m_pStaminaBarEmpty_guess->setVisible( false );
+	}
 }
 
 void CHUDControl::Initialize()
@@ -1772,6 +1787,7 @@ void CHUDControl::paint()
 		}
 	}
 
+	RcCampHud_Paint();	// ReCoF (B623): a campaign's HUD page, under the messages and the HUD's other parts
 	RenderMessages_guess();
 	Panel::paint();
 }

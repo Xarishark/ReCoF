@@ -72,6 +72,10 @@ A campaign can ship its own `skill.cfg` in its folder, written like the game's (
 
 A campaign in its own folder can have a main menu of its own, `resource/rml/menu.rml`, which the game shows when the campaign is picked: its own pictures, music, buttons and pages, written in RML and RCSS. See [campaign-menus.md](campaign-menus.md).
 
+## Its own HUD
+
+A campaign in its own folder can draw a HUD of its own over the game, `resource/rml/hud.rml`: bars, counts and pictures of its own look, with the game's values (health, stamina, the weapon's clip and ammo) at every picture, and values from its scripts. It can hide Cry of Fear's health bar, stamina bar, ammo display and crosshair to take their place. See [campaign-hud.md](campaign-hud.md).
+
 ## What maps may do
 
 - `trigger_command` and `trigger_changecvar` run only what the game itself needs: the commands `map`, `changelevel`, `restart`, `reload`, `echo`, `play`, `speak`, `stopsound`, and a list of variables maps use: the movement values (`sv_gravity`, `sv_friction`, `sv_maxspeed` and the other physics values), the sky (`sv_skyname`, `sv_skycolor_*`, `sv_skyvec_*`), `sv_disablehints`, `sv_coop_music`, `map_trigger_ent`, `map_trigger_ent_map`, `mp_allowmonsters`, `mp_falldamage`, `mp_flashlight`, `mp_footsteps`, `room_type`, `v_dark` and `r_weather`. Anything else is refused with a line in the console. A player who trusts a campaign can type `rc_map_commands 0` to allow everything. A dedicated server refuses nothing.

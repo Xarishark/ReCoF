@@ -1280,6 +1280,8 @@ static void RcRml_PageAction( const Rml::String &line, Rml::Event &event )
 		gEngfuncs.Con_Printf( "Script page: \"%s\" is not an action a page can run (send, close, sound)\n", line.c_str() );
 }
 
+Rml::Element *RcCampHud_Element( const Rml::String &id );	// rc_camphud.cpp
+
 static Rml::Element *RcRml_PageElement( const Rml::String &id )
 {
 	for ( size_t i = s_RcRmlPages.size(); i-- > 0; )	// the last page opened first
@@ -1287,7 +1289,7 @@ static Rml::Element *RcRml_PageElement( const Rml::String &id )
 		if ( Rml::Element *e = s_RcRmlPages[i].doc ? s_RcRmlPages[i].doc->GetElementById( id ) : NULL )
 			return e;
 	}
-	return NULL;
+	return RcCampHud_Element( id );	// B623: then the campaign's HUD page
 }
 
 static Rml::String RcRml_Escape( const Rml::String &text )
@@ -1481,6 +1483,8 @@ void RcRml_Shutdown( void )
 		return;
 	void RcHudText_Shutdown( void );
 	RcHudText_Shutdown();	// B620: the HUD labels' contexts
+	void RcCampHud_Shutdown( void );
+	RcCampHud_Shutdown();	// B623: a campaign's HUD page
 	s_pRcRmlDoc = NULL;
 	s_pRcRmlCampDoc = NULL;
 	s_RcRmlPages.clear();

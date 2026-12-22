@@ -27,7 +27,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | Binary | crash | save | gameplay | performance | visual | audio | cosmetic | latent | total |
 |---|---|---|---|---|---|---|---|---|---|
 | hl.dll | 12 | 4 | 76 | 13 | 12 | 13 | 9 | 42 | 181 |
-| client.dll | 9 | 2 | 17 | 56 | 30 | 4 | 25 | 18 | 161 |
+| client.dll | 9 | 2 | 17 | 56 | 30 | 4 | 26 | 18 | 162 |
 | hw.dll | 4 | 3 | 11 | 23 | 5 | 3 | 9 | 33 | 91 |
 | GameUI.dll | 0 | 0 | 1 | 1 | 0 | 0 | 9 | 5 | 16 |
 | opengl32.dll | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 2 |
@@ -35,7 +35,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | CoFLaunchApp.exe | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 4 |
 | unknown | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 |
 | tools | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 |
-| all issues | 28 | 8 | 95 | 82 | 46 | 18 | 40 | 95 | 412 |
+| all issues | 28 | 8 | 95 | 82 | 46 | 18 | 41 | 95 | 413 |
 
 ## User reports
 
@@ -557,6 +557,7 @@ Issues by binary and severity. An issue in two binaries counts in both rows; the
 | B612 | hl.dll | src/dlls/rc_coop.cpp (s_RcMapRules) | Story co-op c_nightmare: every correct photo teleported the whole group to the photographer (B490), so a partner exploring elsewhere was pulled away at each photo, though a photo only opens a doorway. | Story co-op c_nightmare: one player takes the photos while the other walks elsewhere. | The user (2026-12-22): the group should go together where a way closes behind the player, not at each photo. The map: multispot2 to 11 open a doorway (func_wall_toggle wato<n>, a door, a light) that the partner can walk through; only wato3, wato10 and wato11 go back up, set off by trigger_once *30, *38 and *123 past them, which B502 already gathers (*30 is the spot the user sent on 2026-12-17, -634 413 36); the last photo (multispotea) runs cof_teleports from a multi_manager, which take the whole group (B376). | coop | no | Done: the photo rule is gone; the group is gathered at *30, *38 and *123 only, also when a player turned the co-op teleports off (map rules always gather). Test with two players: photos leave the partner where he is; walking through doorway 3, 10 or 11 brings him along. | test |
 | B613 | hl.dll | src/dlls/player.cpp (CBasePlayer::InventoryCombine), src/dlls/game.cpp and game.h (rc_inventorycombine_fix), src/dlls/client.cpp (StartFrame) | Any item could be made from two others: the console command `inventorycombine <slot> <slot> <result>` gave the item named by <result> whenever the two items' recipes (combined_result) were the same, and two items without a recipe have the same empty one. The slots were also read before their numbers were checked. | In a game with two items that cannot be combined: `inventorycombine 1 2 inventoryitems/<any item>.txt` in the console. | The user (2026-12-22: "el bug ese que permitia generar items"). The client sends the result it read from its own item file (RECBInventory_guess.cpp); the server compared the two items' combined_result and then stored the client's string (ALLOC_STRING( result )). | gameplay | check | Done: the result is the recipe both items' files name, read by the server; an empty or different recipe is refused with the inventory's no sound, and the slot numbers are checked first. rc_inventorycombine_fix (server, default 1) set to 0 is retail; it can be 0 only with sv_cheats 1 (StartFrame puts it back to 1 with a console line). The game's own combinations (taclight on the Glock, the phone's battery, the item recipes) name the same result on both sides and work as before. | test |
 | B614 | hl.dll | src/dlls/effects.cpp (CCoFCredits::Use, the story's grade table) | The worst story runs got an A: with 2 points or fewer the story's end credits gave grade 2 (A), where the Doctor's table and cof_stats give F for the fewest points. | Finish the story with almost no points (many saves, damage, low accuracy, slow). | Code read (2026-12-02, noted in the vault); retail 1.6a has it. The user asked to fix it (2026-12-22). No achievement reads the grade. | cosmetic | check | Done: 2 points or fewer give F (7). Runners: the grade is only shown at the end. | test |
+| B617 | client.dll | src/cl_dll/rc_rml.cpp (RcRml_CampaignAction, options) | A campaign menu's Options button (the action options, B605) opened the server list instead of the Options window. | The template campaign's menu: Options. | Found on the i5 laptop on 2026-12-22: the Servers window came up. The action sent optionshack 0, which is the main menu's Join Server (CGameMenu case 4); its Options button sends optionshack 2 (case 5). | cosmetic | no | Done: options sends optionshack 2. Tested on the laptop: the template's Options opens the Options window. | fixed |
 
 ## hw.dll
 

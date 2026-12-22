@@ -789,7 +789,7 @@ static void RcRml_CampaignAction( const Rml::String &line )
 		gEngfuncs.pfnServerCmd( "freeze 1024" );
 	}
 	else if ( !strcmp( szVerb, "options" ) )
-		gEngfuncs.pfnServerCmd( "optionshack 0" );	// as the menu's Options
+		gEngfuncs.pfnServerCmd( "optionshack 2" );	// as the menu's Options (B617: 0 is Join Server's, which B605 sent)
 	else if ( !strcmp( szVerb, "quit" ) )
 		gEngfuncs.pfnClientCmd( "quit" );
 	else if ( !strcmp( szVerb, "page" ) )

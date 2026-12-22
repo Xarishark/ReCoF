@@ -66,7 +66,7 @@ A campaign in its own folder has its own five slots: `SAVE/<folder>_cofsave<n>.s
 
 ## Difficulty values: skill.cfg
 
-A campaign can ship its own `skill.cfg` in its folder, written like the game's (`cryoffear/skill.cfg`): one variable and its value per line, such as `sk_stranger_health1 "300"` (the last digit is the difficulty, 1 to 4). When the campaign starts, its values replace the game's; another campaign or the main game puts the game's back. Only the skill variables are read (`sk_...` and the four `bullet_punch` and `blast_punch` values); any other line is left out, so the file cannot run commands or change settings. The console says how many values were set.
+A campaign can ship its own `skill.cfg` in its folder, written like the game's (`cryoffear/skill.cfg`): one variable and its value per line, such as `sk_stranger_health1 "300"` (the last digit is the difficulty, 1 to 4). When the campaign starts, its values replace the game's; another campaign or the main game puts the game's back. Only the skill variables are read (`sk_...` and the four `bullet_punch` and `blast_punch` values); any other line is left out, so the file cannot run commands or change settings. With `developer 1` the console says how many values were set (`custom/<folder>/skill.cfg: 12 skill values set`).
 
 ## Its own menu
 

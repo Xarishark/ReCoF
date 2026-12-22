@@ -1108,6 +1108,21 @@ bool RcRml_CampaignBrowser( void )
 	return true;
 }
 
+// B618: rc_gameui_up, sent by GameUI.dll as it shows (CGameUI::ActivateGameUI). hw.dll's BaseUI takes every press of
+// Escape before the client (CBaseUI::Key_Event toggles GameUI), so Escape never reached a page: GameUI's menu came up
+// over it and the page stayed open behind, with the main menu hidden. A page of the main menu (the campaign browser,
+// a campaign's menu, ReCoF's own pages) goes back to the main menu then, so closing GameUI's menu shows it; the
+// scripts' pages stay, the game being paused under GameUI
+static void RcRmlGameUIUp_f( void )
+{
+	if ( s_bRcRmlBrowser )
+		RcRml_BrowserClose( true );
+	else if ( s_pRcRmlCampDoc )
+		RcRml_CampaignClose( true );
+	else if ( s_pRcRmlDoc )
+		RcRmlClose_f();
+}
+
 // rc_campaign_menu <folder>: the campaign's menu as soon as ReCoF's main menu shows (a launch option of the launcher)
 static void RcRmlCampaignMenu_f( void )
 {
@@ -1441,6 +1456,7 @@ void RcRml_Init( void )
 	gEngfuncs.pfnAddCommand( "rml_open", RcRmlOpen_f );
 	gEngfuncs.pfnAddCommand( "rml_demo", RcRmlDemo_f );
 	gEngfuncs.pfnAddCommand( "rml_close", RcRmlClose_f );
+	gEngfuncs.pfnAddCommand( "rc_gameui_up", RcRmlGameUIUp_f );	// B618
 	gEngfuncs.pfnAddCommand( "rml_reload", RcRmlReload_f );
 	gEngfuncs.pfnAddCommand( "rml_debug", RcRmlDebug_f );
 	gEngfuncs.pfnAddCommand( "rc_campaign_menu", RcRmlCampaignMenu_f );	// B605

@@ -543,6 +543,10 @@ int MsgCredits_guess( const char *pszName, int iSize, void *pbuf )
 	gViewPort->m_pCredits_guess->m_iFirearmKills_guess = READ_SHORT();
 	READ_BYTE();
 	gViewPort->m_pCredits_guess->m_iScrollSpeed_guess = READ_BYTE();
+	// ReCoF (B622): the cof_credits entity's iuser1, which CCredits::solve divides the screen height by: one without it (a
+	// campaign's, the key not in the FGD before) crashed the game with a division by zero; 15 is what the game's maps give
+	if ( gViewPort->m_pCredits_guess->m_iScrollSpeed_guess <= 0 )
+		gViewPort->m_pCredits_guess->m_iScrollSpeed_guess = 15;
 	int iHide = READ_BYTE();
 	gViewPort->m_pCredits_guess->m_iDifficulty_guess = READ_BYTE();
 	gViewPort->m_pCredits_guess->m_iUnlocks_guess = READ_LONG();

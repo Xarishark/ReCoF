@@ -434,6 +434,14 @@
       "desc_en": "Starts in a window without a title bar or borders. At the desktop resolution it covers the screen like full screen, without switching the display mode, so alt-tab is instant. Options, Video can also switch to it while the game runs."
     },
     {
+      "name": "rc_scaled",
+      "type": "flag",
+      "default": "0",
+      "group": "Startup",
+      "label_en": "Scaled full screen",
+      "desc_en": "Full screen that never switches the display mode: the game draws at the resolution chosen and the picture is scaled to cover the screen, with black bars when the shapes differ. Alt-tab is instant, the window stays open behind other windows, and OBS's and Discord's window capture work. Applies to full screen and to the borderless window, also when Options, Video changes them."
+    },
+    {
       "name": "rc_nocrashhandler",
       "type": "flag",
       "default": "0",

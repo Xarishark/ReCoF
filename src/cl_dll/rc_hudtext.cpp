@@ -1,0 +1,227 @@
+//-----------------------------------------------------------------------------
+// ReCoF (B620): smooth HUD text. Cry of Fear's HUD labels draw bitmap fonts (gfx/vgui/fonts/<width>_<scheme>.tga:
+// Arial without antialiasing, one size for each screen width up to the 1600 set), which HUD size (rc_hud_scale, B560)
+// stretches. With rc_hud_font 1 a CRcTextLabel draws the same text with RmlUi from Liberation Sans (SIL OFL 1.1, made
+// with Arial's metrics, so a line keeps its width), antialiased, at the size it shows on the screen: the bitmap
+// font's size, and sharp when HUD size grows it. Each label draws in its own turn in VGUI's order (the hint text over
+// the hint bar), from a small RmlUi context of its own made the first time it shows text; its colour and fades are the
+// label's own (VGUI's alpha, 0 opaque), and so are its place and content alignment.
+//-----------------------------------------------------------------------------
+
+// RmlUi first: the game's headers define macros (min, max and Windows' A and W names) its headers would trip on
+#include <RmlUi/Core.h>
+
+#include "hud.h"
+#include "cl_util.h"
+#include "vgui_TeamFortressViewport.h"
+#include "rc_hudtext.h"
+#include "rc_client.h"
+
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
+
+// rc_rml.cpp
+bool RcRml_Ready( void );
+void RcRml_RenderContext( Rml::Context *ctx );
+Rml::String RcRml_TextRml( const char *pszLatin1 );
+
+static cvar_t		*rc_hud_font;
+static CRcTextLabel	*s_pRcTextLabels;	// every label
+static int			s_iRcTextContexts;	// for the contexts' names
+
+void RcHudText_Init( void )
+{
+	rc_hud_font = gEngfuncs.pfnRegisterVariable( "rc_hud_font", "1", FCVAR_ARCHIVE );
+}
+
+void RcHudText_Shutdown( void )
+{
+	for ( CRcTextLabel *p = s_pRcTextLabels; p; p = p->m_pNext )
+		p->ReleaseSmooth();
+}
+
+CRcTextLabel::CRcTextLabel( const char *text, int x, int y, int wide, int tall, int iFace ) : vgui::Label( text, x, y, wide, tall )
+{
+	m_iFace = iFace;
+	m_pCtx = m_pBox = m_pTextEl = NULL;
+	m_szStyle[0] = m_szColor[0] = 0;
+	strncpy( m_szText, text ? text : "", sizeof( m_szText ) - 1 );
+	m_szText[sizeof( m_szText ) - 1] = 0;
+	m_bTextDirty = true;
+	m_pNext = s_pRcTextLabels;
+	s_pRcTextLabels = this;
+}
+
+CRcTextLabel::~CRcTextLabel()
+{
+	ReleaseSmooth();
+	for ( CRcTextLabel **pp = &s_pRcTextLabels; *pp; pp = &( *pp )->m_pNext )
+	{
+		if ( *pp == this )
+		{
+			*pp = m_pNext;
+			break;
+		}
+	}
+}
+
+void CRcTextLabel::ReleaseSmooth( void )
+{
+	if ( m_pCtx )
+		Rml::RemoveContext( ( (Rml::Context *)m_pCtx )->GetName() );
+	m_pCtx = m_pBox = m_pTextEl = NULL;
+	m_szStyle[0] = m_szColor[0] = 0;
+	m_bTextDirty = true;
+}
+
+void CRcTextLabel::setText( int textBufferLen, const char *text )
+{
+	if ( !text )
+		text = "";
+	if ( strncmp( m_szText, text, sizeof( m_szText ) - 1 ) )
+	{
+		strncpy( m_szText, text, sizeof( m_szText ) - 1 );
+		m_szText[sizeof( m_szText ) - 1] = 0;
+		m_bTextDirty = true;
+	}
+	vgui::Label::setText( textBufferLen, text );
+}
+
+// Label's printf-style setText, which formats into 4096 bytes as vgui.dll does
+void CRcTextLabel::setText( const char *format, ... )
+{
+	char buf[4096];
+	va_list args;
+	va_start( args, format );
+	_vsnprintf( buf, sizeof( buf ) - 1, format ? format : "", args );
+	va_end( args );
+	buf[sizeof( buf ) - 1] = 0;
+	setText( (int)strlen( buf ) + 1, buf );
+}
+
+void CRcTextLabel::paint()
+{
+	if ( !PaintSmooth() )
+		vgui::Label::paint();
+}
+
+// the bitmap font's size in whole pixels: font info.txt beside the fonts gives Arial 10, 12 and 14 points for "credits"
+// and Arial Bold 26, 28 and 30 for "chaptertitle", from 640, 800 and 1024 wide; points at 96 dots an inch, rounded
+// (RmlUi takes whole pixels), and HUD size multiplies these, so a line keeps its proportions at every size
+static float RcHudText_Px( int iFace )
+{
+	static const float credits[3] = { 13, 16, 19 }, chapter[3] = { 35, 37, 40 };
+	int i = ScreenWidth >= 1024 ? 2 : ScreenWidth >= 800 ? 1 : 0;
+	return iFace == RC_FACE_CHAPTER ? chapter[i] : credits[i];
+}
+
+static const char s_szRcTextDoc[] =
+	"<rml><head><style>"
+	"body { width: 100%; height: 100%; }"
+	"#box { position: absolute; display: flex; flex-direction: row; }"
+	"#t { white-space: pre; font-family: \"Liberation Sans\"; }"
+	"</style></head><body><div id=\"box\"><div id=\"t\"></div></div></body></rml>";
+
+bool CRcTextLabel::PaintSmooth( void )
+{
+	if ( !rc_hud_font || !rc_hud_font->value || !gViewPort || !RcRml_Ready() )
+		return false;
+
+	int r, g, b, a;
+	getFgColor( r, g, b, a );
+	const char *p = m_szText;
+	while ( *p == ' ' || *p == '\n' || *p == '\r' )
+		p++;
+	if ( a >= 255 || !*p )
+		return true;	// nothing to see
+
+	if ( !m_pCtx )
+	{
+		char name[32];
+		sprintf( name, "rchudtext%d", ++s_iRcTextContexts );
+		Rml::Context *ctx = Rml::CreateContext( name, Rml::Vector2i( ScreenWidth, ScreenHeight ) );
+		if ( !ctx )
+			return false;
+		Rml::ElementDocument *doc = ctx->LoadDocumentFromMemory( s_szRcTextDoc );
+		if ( !doc )
+		{
+			Rml::RemoveContext( name );
+			return false;
+		}
+		doc->Show();
+		m_pCtx = ctx;
+		m_pBox = doc->GetElementById( "box" );
+		m_pTextEl = doc->GetElementById( "t" );
+		m_bTextDirty = true;
+	}
+
+	Rml::Context *ctx = (Rml::Context *)m_pCtx;
+	Rml::Element *box = (Rml::Element *)m_pBox, *text = (Rml::Element *)m_pTextEl;
+	if ( ctx->GetDimensions() != Rml::Vector2i( ScreenWidth, ScreenHeight ) )
+		ctx->SetDimensions( Rml::Vector2i( ScreenWidth, ScreenHeight ) );
+
+	// where VGUI draws the label, in the viewport's pixels, grown about its anchor as HUD size grows it
+	int x0, y0, x1, y1, vx0, vy0, vx1, vy1;
+	getAbsExtents( x0, y0, x1, y1 );
+	gViewPort->getAbsExtents( vx0, vy0, vx1, vy1 );
+	float fx0 = (float)( x0 - vx0 ), fy0 = (float)( y0 - vy0 ), fx1 = (float)( x1 - vx0 ), fy1 = (float)( y1 - vy0 );
+	float s, ax, ay;
+	if ( RcHudPanelScale( this, s, ax, ay ) )
+	{
+		fx0 = ax + ( fx0 - ax ) * s;
+		fx1 = ax + ( fx1 - ax ) * s;
+		fy0 = ay + ( fy0 - ay ) * s;
+		fy1 = ay + ( fy1 - ay ) * s;
+	}
+	else
+		s = 1;
+
+	// the content alignment: west, middle or east across, north, middle or south down
+	static const char *const across[3] = { "flex-start", "center", "flex-end" };
+	static const char *const sides[3] = { "left", "center", "right" };
+	int align = (int)_contentAlignment;
+	if ( align < 0 || align > 8 )
+		align = 4;
+
+	float px = (float)(int)( RcHudText_Px( m_iFace ) * s + 0.5f );
+	char style[256];
+	sprintf( style, "left: %.1fpx; top: %.1fpx; width: %.1fpx; height: %.1fpx; justify-content: %s; align-items: %s; "
+		"text-align: %s; font-size: %.0fpx; font-weight: %s;", fx0, fy0, fx1 - fx0, fy1 - fy0, across[align % 3],
+		across[align / 3], sides[align % 3], px, m_iFace == RC_FACE_CHAPTER ? "bold" : "normal" );
+	if ( strcmp( style, m_szStyle ) )
+	{
+		strcpy( m_szStyle, style );
+		box->SetAttribute( "style", Rml::String( style ) );
+	}
+
+	char color[48];
+	sprintf( color, "rgba(%d,%d,%d,%d)", r, g, b, 255 - a );
+	if ( strcmp( color, m_szColor ) )
+	{
+		strcpy( m_szColor, color );
+		text->SetProperty( "color", color );
+	}
+
+	if ( m_bTextDirty )
+	{
+		m_bTextDirty = false;
+		// the bitmap fonts' letters have Arial's widths, but the chapter title's space is twice Arial's
+		// (gfx/vgui/fonts/*.chw: 23 pixels in the 30 point "chaptertitle", where Arial has 11.1): there each space is an
+		// en and a hair space of Liberation Sans (0.58 of the size), so the line keeps its length and its underline, drawn
+		// from the bitmap font's width, fits it. "credits" (a space of 7 pixels against 5.2) needs none: at 19 pixels, its
+		// 18.7 rounded up, the letters make up the difference
+		Rml::String rml = RcRml_TextRml( m_szText ), wide;
+		for ( char c : rml )
+		{
+			if ( c == ' ' && m_iFace == RC_FACE_CHAPTER )
+				wide += "\xE2\x80\x82\xE2\x80\x8A";
+			else
+				wide += c;
+		}
+		text->SetInnerRML( wide );
+	}
+
+	RcRml_RenderContext( ctx );
+	return true;
+}

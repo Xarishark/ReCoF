@@ -411,6 +411,9 @@ static bool RcRml_Start( void )
 	Rml::Factory::RegisterEventListenerInstancer( &s_RcRmlEvents );
 	Rml::LoadFontFace( RC_RML_FONTS "Inter-Regular-recof.ttf", true );
 	Rml::LoadFontFace( RC_RML_FONTS "Inter-SemiBold-recof.ttf", "Inter", Rml::Style::FontStyle::Normal, (Rml::Style::FontWeight)600 );	// font-weight: 600
+	// B620: the HUD's text (rc_hudtext.cpp), Liberation Sans: Arial's metrics, as the bitmap fonts are Arial
+	Rml::LoadFontFace( RC_RML_FONTS "LiberationSans-Regular.ttf", false );
+	Rml::LoadFontFace( RC_RML_FONTS "LiberationSans-Bold.ttf", false );
 
 	s_pRcRmlContext = Rml::CreateContext( "recof", Rml::Vector2i( ScreenWidth, ScreenHeight ) );
 	if ( !s_pRcRmlContext )
@@ -1468,6 +1471,8 @@ void RcRml_Shutdown( void )
 {
 	if ( !s_bRcRmlUp )
 		return;
+	void RcHudText_Shutdown( void );
+	RcHudText_Shutdown();	// B620: the HUD labels' contexts
 	s_pRcRmlDoc = NULL;
 	s_pRcRmlCampDoc = NULL;
 	s_RcRmlPages.clear();
@@ -1478,4 +1483,26 @@ void RcRml_Shutdown( void )
 	Rml::Shutdown();
 	s_pRcRmlContext = NULL;
 	s_bRcRmlUp = false;
+}
+
+//-----------------------------------------------------------------------------
+// B620: for the HUD's text (rc_hudtext.cpp): RmlUi started (false when it cannot be), a context laid out and drawn
+// now, inside a VGUI panel's paint, and a text of the game's (Latin-1) as RML
+//-----------------------------------------------------------------------------
+bool RcRml_Ready( void )
+{
+	return RcRml_Start();
+}
+
+void RcRml_RenderContext( Rml::Context *ctx )
+{
+	ctx->Update();
+	s_RcRmlRender.Begin( ScreenWidth, ScreenHeight );
+	ctx->Render();
+	s_RcRmlRender.End();
+}
+
+Rml::String RcRml_TextRml( const char *pszLatin1 )
+{
+	return RcRml_Escape( RcRml_Latin1( pszLatin1 ) );
 }

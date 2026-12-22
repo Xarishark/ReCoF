@@ -89,9 +89,12 @@ void CRcRmlRender::Begin( int iWide, int iTall )
 	m_iActiveTexture = RC_GL_TEXTURE0;
 	if ( s_pfnActiveTexture )
 	{
-		GLint units = 1;
+		static GLint units = 0;	// B620: asked once; Begin runs for each HUD label with text (rc_hudtext.cpp)
 		glGetIntegerv( RC_GL_ACTIVE_TEXTURE, &m_iActiveTexture );
-		glGetIntegerv( RC_GL_MAX_TEXTURE_UNITS, &units );
+		if ( !units )
+			glGetIntegerv( RC_GL_MAX_TEXTURE_UNITS, &units );
+		if ( units < 1 )
+			units = 1;
 		for ( int i = units - 1; i >= 0; i-- )
 		{
 			s_pfnActiveTexture( RC_GL_TEXTURE0 + i );

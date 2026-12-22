@@ -114,6 +114,14 @@
       "desc_en": "With a HUD size above the original, the inventory, notes, keypads, the padlock, the phone and the puzzles grow with it, each part from the screen edge or middle it sits at, and the mouse follows them. Off keeps those screens at their own size. Options, HUD, General has it too."
     },
     {
+      "name": "rc_hud_font",
+      "type": "bool",
+      "default": "1",
+      "group": "HUD",
+      "label_en": "Smooth HUD text",
+      "desc_en": "Draws the HUD's text (the subtitle and message line, the hint bar, chapter titles and the timer) in Liberation Sans, a free font with Arial's letter widths, antialiased and sharp at any HUD size, in place of Cry of Fear's pixel fonts. The lines keep the same length and place. Off keeps the pixel fonts. Options, HUD, General has it too."
+    },
+    {
       "name": "rc_achievement_popup",
       "type": "bool",
       "default": "1",

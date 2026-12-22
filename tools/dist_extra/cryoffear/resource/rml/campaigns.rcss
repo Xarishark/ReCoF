@@ -1,0 +1,168 @@
+/* ReCoF (B615): the Custom Campaign browser, in the look of recof.rcss. Sizes in dp: 1dp is one line of a 1080 line
+   screen. */
+
+#window
+{
+	width: 1120dp;
+	height: 700dp;
+	margin-left: -560dp;
+	margin-top: -350dp;
+}
+
+#columns
+{
+	display: flex;
+	flex-direction: row;
+	height: 586dp;
+}
+
+/* the list at the left */
+#list
+{
+	flex: 0 0 400dp;
+	width: 400dp;
+	height: 586dp;
+	overflow-y: auto;
+	border-right: 1dp #2e2e33;
+}
+
+.camp
+{
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	height: 64dp;
+	padding: 8dp 12dp;
+	border-bottom: 1dp #222226;
+}
+
+.camp:hover
+{
+	background-color: #1c1c20;
+}
+
+.camp.selected
+{
+	background-color: #26262b;
+	border-left: 3dp #c4161c;
+	padding-left: 9dp;
+}
+
+.camp .icon
+{
+	flex: 0 0 48dp;
+	width: 48dp;
+	height: 48dp;
+	margin-right: 12dp;
+}
+
+.camp .noicon
+{
+	background-color: #2a2a2f;
+	border: 1dp #3a3a40;
+}
+
+.camp .text
+{
+	flex: 1 1 auto;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.camp .name
+{
+	font-weight: 600;
+	font-size: 17dp;
+	color: #f0f0f0;
+	line-height: 28dp;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.camp .by
+{
+	font-size: 14dp;
+	color: #85858c;
+	line-height: 20dp;
+}
+
+.empty
+{
+	display: block;
+	padding: 20dp;
+	color: #85858c;
+}
+
+/* the selected campaign at the right */
+#detail
+{
+	flex: 1 1 auto;
+	height: 586dp;
+	padding: 20dp 24dp 0 24dp;
+}
+
+#thumb
+{
+	display: block;
+	width: 672dp;
+	height: 300dp;
+	background-color: #0d0d0f;
+	border: 1dp #2e2e33;
+	text-align: center;
+}
+
+#thumb img
+{
+	width: 533dp;
+	height: 300dp;
+}
+
+#thumb .nothumb
+{
+	display: block;
+	font-weight: 600;
+	font-size: 30dp;
+	color: #3d3d43;
+	line-height: 300dp;
+}
+
+#dtitle
+{
+	display: block;
+	margin-top: 16dp;
+	font-weight: 600;
+	font-size: 26dp;
+	color: #f2f2f2;
+}
+
+#dmeta
+{
+	display: block;
+	margin-top: 2dp;
+	font-size: 15dp;
+	color: #85858c;
+	white-space: pre;
+}
+
+#about
+{
+	display: block;
+	margin-top: 12dp;
+	height: 110dp;
+	overflow-y: auto;
+	font-size: 16dp;
+	line-height: 22dp;
+	color: #c8c8cc;
+}
+
+#actions
+{
+	display: block;
+	margin-top: 12dp;
+}
+
+#actions button
+{
+	margin-left: 0;
+	margin-right: 10dp;
+}

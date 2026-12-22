@@ -386,6 +386,13 @@ void CGameMenu::ActionSignal( int cmd )
 		}
 		break;
 	case 3:
+		// ReCoF (B615): the campaign browser (RmlUi), with each campaign's icon, picture and text; this list when it
+		// cannot show
+		if ( RcRml_CampaignBrowser() )
+		{
+			gEngfuncs.pfnPlaySoundByName( "ui/3d_click.wav", 0.5 );
+			break;
+		}
 		m_pNewGameButton_guess->setVisible( false );
 		m_pLoadGameButton_guess->setVisible( false );
 		m_pCustomButton_guess->setVisible( false );
@@ -639,6 +646,8 @@ static void RcParseCampaign( CGameMenu *pMenu, int i, const char *pszRel, const 
 
 	pMenu->ParseCampaign_guess( szRel, i );
 	campaign_t_guess &c = pMenu->m_Campaigns_guess[i];
+	strncpy( c.szRcFile, szRel, sizeof( c.szRcFile ) - 1 );	// ReCoF (B615)
+	c.szRcFile[sizeof( c.szRcFile ) - 1] = 0;
 	strncpy( c.szFolder, pszFolder, sizeof( c.szFolder ) - 1 );
 	c.szFolder[sizeof( c.szFolder ) - 1] = 0;
 	RcCampaign_MakeKey( szKeyFrom, c.szKey );

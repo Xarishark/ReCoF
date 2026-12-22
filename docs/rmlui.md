@@ -16,7 +16,7 @@ RmlUi's warnings, such as a missing file or an unknown property, go to the conso
 
 ## Writing a page
 
-Pages live in `cryoffear/resource/rml` (in the repository `tools/dist_extra/cryoffear/resource/rml`, which `make_dist.py` copies). A path in a page is relative to the page; a path that starts with `/` is from the game folder, so `/gfx/vgui/menu_logo.tga` is the menu's logo. Pictures are TGA files of 24 or 32 bits, uncompressed or run-length.
+Pages live in `cryoffear/resource/rml` (in the repository `tools/dist_extra/cryoffear/resource/rml`, which `make_dist.py` copies). A path in a page is relative to the page; a path that starts with `/` is from the game folder, so `/gfx/vgui/menu_logo.tga` is the menu's logo. Pictures are TGA files of 24 or 32 bits, uncompressed or run-length, or PNG, JPG and BMP files (read by the game's DevIL.dll).
 
 - `rml.rcss` gives the basic elements their display (RmlUi has no default style sheet), `recof.rcss` the look of ReCoF's menus: dark panels, a title band, the red accent and the Inter font (`font-weight: 600` is Inter SemiBold).
 - `dp` is one line of a 1080 line screen, so a page written in `dp` keeps its size on every screen.

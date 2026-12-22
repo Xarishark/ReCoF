@@ -20,6 +20,7 @@ typedef struct
 	bool	bValid;
 	char	szFolder[RC_CAMPAIGN_FOLDER];	// ReCoF (B575): its folder inside custom/, empty for a campaign in maps/
 	char	szKey[RC_CAMPAIGN_KEY];	// ReCoF (B575): the name its saves carry
+	char	szRcFile[160];		// ReCoF (B615): its .custom file, from the game's folder (the browser reads more keys)
 } campaign_t_guess;
 
 #define RC_CAMPAIGN_LOAD_CMD	1000	// ReCoF (B575): ActionSignal of the Load button beside campaign i

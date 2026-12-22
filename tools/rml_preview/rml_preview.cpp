@@ -156,6 +156,50 @@ int main( int argc, char **argv )
 		model.BindFunc( "has_saves", []( Rml::Variant &v ) { v = true; } );
 	}
 
+	// B615: the Custom Campaign browser's model, a few campaigns as the game would list them
+	struct Camp { int index = 0; Rml::String title, author, version, about, icon, thumb; bool saves = false, menu = false; };
+	static Rml::Vector<Camp> s_Camps;
+	static Camp s_Cur;
+	static int s_Sel = 0;
+	{
+		Camp c;
+		c.index = 0; c.title = "ReCoF Template"; c.author = "ReCoF"; c.version = "1.1"; c.saves = true; c.menu = true;
+		c.icon = "/custom/rctemplate/resource/icon.tga"; c.thumb = "/custom/rctemplate/resource/thumbnail.png";
+		c.about = "Two small rooms that show the pieces most campaigns use: a save point, a note, a key and its door, a monster, "
+			"a level change, a chapter title, a scripted keypad and an ending. The map sources are in sdk/template of the ReCoF repository.";
+		s_Camps.push_back( c );
+		const char *titles[] = { "Memories", "Halloween Collaboration", "A campaign with a rather long title that does not fit", "Hotel Terror" };
+		const char *authors[] = { "Team Psykskallar & Community", "Cry of Fear Community", "Somebody", "Bob" };
+		for ( int i = 0; i < 4; i++ )
+		{
+			Camp d;
+			d.index = i + 1; d.title = titles[i]; d.author = authors[i];
+			s_Camps.push_back( d );
+		}
+		s_Cur = s_Camps[0];
+	}
+	if ( Rml::DataModelConstructor model = context->CreateDataModel( "campaigns" ) )
+	{
+		if ( auto e = model.RegisterStruct<Camp>() )
+		{
+			e.RegisterMember( "index", &Camp::index );
+			e.RegisterMember( "title", &Camp::title );
+			e.RegisterMember( "author", &Camp::author );
+			e.RegisterMember( "version", &Camp::version );
+			e.RegisterMember( "about", &Camp::about );
+			e.RegisterMember( "icon", &Camp::icon );
+			e.RegisterMember( "thumb", &Camp::thumb );
+			e.RegisterMember( "saves", &Camp::saves );
+			e.RegisterMember( "menu", &Camp::menu );
+		}
+		model.RegisterArray<Rml::Vector<Camp>>();
+		model.Bind( "list", &s_Camps );
+		model.Bind( "cur", &s_Cur );
+		model.Bind( "sel", &s_Sel );
+		for ( const char *ev : { "select", "play", "load", "back" } )
+			model.BindEventCallback( ev, []( Rml::DataModelHandle, Rml::Event &, const Rml::VariantList & ) {} );
+	}
+
 	Rml::ElementDocument *doc = context->LoadDocument( argv[2] );
 	if ( !doc )
 		Fail( "could not load the page" );

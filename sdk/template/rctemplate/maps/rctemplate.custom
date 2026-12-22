@@ -1,3 +1,7 @@
 "firstmap" "rctemplate1"
 "description" "ReCoF Template"
 "author" "ReCoF"
+"version" "1.1"
+"icon" "resource/icon.tga"
+"thumbnail" "resource/thumbnail.png"
+"about" "Two small rooms that show the pieces most campaigns use: a save point, a note, a key and its door, a monster, a level change, a chapter title, a scripted keypad and an ending. The map sources are in sdk/template of the ReCoF repository."

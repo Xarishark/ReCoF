@@ -585,6 +585,7 @@
 
 @PointClass base(Targetname, Global, Angles) color(220 220 220) = cof_credits : "cof_credits (CCoFCredits, effects.cpp)"
 [
+	iuser1(integer) : "Scroll speed" : 15 : "[ReCoF] How slowly the credits roll: each step is the screen height over this over 20 pixels; the game's maps use 15. Without it (0) ReCoF uses 15; the original game crashes"
 	message(string) : "Message" : "" : "An entity variable its code uses (pev->message): text, a sound or a name, as the entity uses it"
 	spawnflags(flags) =
 	[

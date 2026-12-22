@@ -44,6 +44,14 @@ HULLS = {"VEC_HULL_MIN": ["-16", "-16", "-36"], "VEC_HULL_MAX": ["16", "16", "36
          "VEC_HUMAN_HULL_MIN": ["-12", "-12", "0"], "VEC_HUMAN_HULL_MAX": ["12", "12", "72"],
          "VEC_DUCK_HULL_MIN": ["-16", "-16", "-18"], "VEC_DUCK_HULL_MAX": ["16", "16", "18"]}
 
+# keys a class's code reads from an entity variable no KeyValue names, which a map must give (B622): class name, then
+# (key, type, label, default, description)
+EXTRA_KEYS = {
+    "cof_credits": [("iuser1", "integer", "Scroll speed", "15",
+                     "How slowly the credits roll: each step is the screen height over this over 20 pixels; the game's "
+                     "maps use 15. Without it (0) ReCoF uses 15; the original game crashes")],
+}
+
 RENDERMODES = [(0, "Normal"), (1, "Color"), (2, "Texture"), (3, "Glow"), (4, "Solid"), (5, "Additive")]
 RENDERFX = [(0, "Normal"), (1, "Slow Pulse"), (2, "Fast Pulse"), (3, "Slow Wide Pulse"), (4, "Fast Wide Pulse"),
             (9, "Slow Strobe"), (10, "Fast Strobe"), (11, "Faster Strobe"), (12, "Slow Flicker"), (13, "Fast Flicker"),
@@ -333,6 +341,8 @@ def build(files):
             if recof:
                 text = "[ReCoF] " + text
             out.append("\t%s(%s) : \"%s\" : \"\" : \"%s\"" % (key, ftype, key, fgd_text(text)))
+        for key, ftype, label, default, text in EXTRA_KEYS.get(classname, []):
+            out.append("\t%s(%s) : \"%s\" : %s : \"[ReCoF] %s\"" % (key, ftype, label, default, fgd_text(text)))
         for v in used:
             label, what = ENTVARS[v]
             ftype = "sound" if v.startswith("noise") else "string"

@@ -68,10 +68,12 @@ void CRcRmlRender::Begin( int iWide, int iTall )
 
 	// a GLSL program (the client's model and light shaders), Cg's ARB programs and buffer objects (the GPU models)
 	// would take over the fixed function draws and the client-side arrays below
-	m_iProgram = m_iArrayBuffer = m_iElementBuffer = 0;
+	if ( !m_bKeepState )
+		m_iProgram = m_iArrayBuffer = m_iElementBuffer = 0;
 	if ( s_pfnUseProgram )
 	{
-		glGetIntegerv( RC_GL_CURRENT_PROGRAM, &m_iProgram );
+		if ( !m_bKeepState )
+			glGetIntegerv( RC_GL_CURRENT_PROGRAM, &m_iProgram );
 		if ( m_iProgram )
 			s_pfnUseProgram( 0 );
 	}
@@ -79,8 +81,11 @@ void CRcRmlRender::Begin( int iWide, int iTall )
 	glDisable( RC_GL_FRAGMENT_PROGRAM_ARB );
 	if ( s_pfnBindBuffer )
 	{
-		glGetIntegerv( RC_GL_ARRAY_BUFFER_BINDING, &m_iArrayBuffer );
-		glGetIntegerv( RC_GL_ELEMENT_ARRAY_BUFFER_BINDING, &m_iElementBuffer );
+		if ( !m_bKeepState )
+		{
+			glGetIntegerv( RC_GL_ARRAY_BUFFER_BINDING, &m_iArrayBuffer );
+			glGetIntegerv( RC_GL_ELEMENT_ARRAY_BUFFER_BINDING, &m_iElementBuffer );
+		}
 		s_pfnBindBuffer( RC_GL_ARRAY_BUFFER, 0 );
 		s_pfnBindBuffer( RC_GL_ELEMENT_ARRAY_BUFFER, 0 );
 	}
@@ -90,7 +95,8 @@ void CRcRmlRender::Begin( int iWide, int iTall )
 	if ( s_pfnActiveTexture )
 	{
 		static GLint units = 0;	// B620: asked once; Begin runs for each HUD label with text (rc_hudtext.cpp)
-		glGetIntegerv( RC_GL_ACTIVE_TEXTURE, &m_iActiveTexture );
+		if ( !m_bKeepState )
+			glGetIntegerv( RC_GL_ACTIVE_TEXTURE, &m_iActiveTexture );
 		if ( !units )
 			glGetIntegerv( RC_GL_MAX_TEXTURE_UNITS, &units );
 		if ( units < 1 )

@@ -41,9 +41,10 @@ void RcHudText_Shutdown( void )
 		p->ReleaseSmooth();
 }
 
-CRcTextLabel::CRcTextLabel( const char *text, int x, int y, int wide, int tall, int iFace ) : vgui::Label( text, x, y, wide, tall )
+CRcTextLabel::CRcTextLabel( const char *text, int x, int y, int wide, int tall ) : vgui::Label( text, x, y, wide, tall )
 {
-	m_iFace = iFace;
+	m_pFont = NULL;
+	m_iFace = -1;
 	m_pCtx = m_pBox = m_pTextEl = NULL;
 	m_szStyle[0] = m_szColor[0] = 0;
 	strncpy( m_szText, text ? text : "", sizeof( m_szText ) - 1 );
@@ -88,6 +89,18 @@ void CRcTextLabel::setText( int textBufferLen, const char *text )
 	vgui::Label::setText( textBufferLen, text );
 }
 
+void CRcTextLabel::setFont( vgui::Font *font )
+{
+	if ( font != m_pFont )
+	{
+		m_pFont = font;
+		m_iFace = -2;
+		m_szStyle[0] = 0;
+		m_bTextDirty = true;
+	}
+	vgui::Label::setFont( font );
+}
+
 // Label's printf-style setText, which formats into 4096 bytes as vgui.dll does
 void CRcTextLabel::setText( const char *format, ... )
 {
@@ -106,14 +119,48 @@ void CRcTextLabel::paint()
 		vgui::Label::paint();
 }
 
-// the bitmap font's size in whole pixels: font info.txt beside the fonts gives Arial 10, 12 and 14 points for "credits"
-// and Arial Bold 26, 28 and 30 for "chaptertitle", from 640, 800 and 1024 wide; points at 96 dots an inch, rounded
-// (RmlUi takes whole pixels), and HUD size multiplies these, so a line keeps its proportions at every size
+// the Arial schemes: the bitmap font's size in whole pixels from 640, 800 and 1024 wide (the sizes whose letter widths
+// best match the .chw files beside the fonts; font info.txt there names Arial 10, 12, 14 points for "credits", Arial
+// Bold 26, 28, 30 for "chaptertitle" and 20, 22, 24 for "creditstitle"), bold or not, and what a space is: the bitmap
+// fonts' letters have Arial's widths, but the bold faces' space is twice Arial's (23 pixels in the 30 point
+// "chaptertitle", where Arial has 11.1), so there it is an en and a hair space (0.58 of the size), and a line keeps its
+// length (the chapter title's underline, drawn from the bitmap font's width, fits it); the regular faces need less
+// (credits: a space of 7 pixels against 5.2, made up by the letters at 19 pixels, its 18.7 rounded up)
+struct RcHudFace_t
+{
+	const char	*scheme;
+	float		px[3];
+	bool		bold;
+	const char	*space;
+};
+
+static const RcHudFace_t s_RcHudFaces[] =
+{
+	{ "credits",		{ 13, 16, 19 },	false,	" " },
+	{ "chaptertitle",	{ 35, 37, 40 },	true,	"\xE2\x80\x82\xE2\x80\x8A" },
+	{ "creditstitle",	{ 27, 29, 32 },	true,	"\xE2\x80\x82\xE2\x80\x8A" },
+	{ "inventory",		{ 13, 13, 13 },	false,	" \xE2\x80\x8A" },
+};
+
+// the scheme of a font, or -1
+static int RcHudText_Face( vgui::Font *font )
+{
+	if ( !font || !gViewPort )
+		return -1;
+	CSchemeManager *schemes = gViewPort->GetSchemeManager();
+	for ( int i = 0; i < (int)( sizeof( s_RcHudFaces ) / sizeof( s_RcHudFaces[0] ) ); i++ )
+	{
+		if ( schemes->getFont( schemes->getSchemeHandle( s_RcHudFaces[i].scheme ) ) == font )
+			return i;
+	}
+	return -1;
+}
+
+// HUD size multiplies the size, so a line keeps its proportions at every size
 static float RcHudText_Px( int iFace )
 {
-	static const float credits[3] = { 13, 16, 19 }, chapter[3] = { 35, 37, 40 };
 	int i = ScreenWidth >= 1024 ? 2 : ScreenWidth >= 800 ? 1 : 0;
-	return iFace == RC_FACE_CHAPTER ? chapter[i] : credits[i];
+	return s_RcHudFaces[iFace].px[i];
 }
 
 static const char s_szRcTextDoc[] =
@@ -125,7 +172,11 @@ static const char s_szRcTextDoc[] =
 
 bool CRcTextLabel::PaintSmooth( void )
 {
-	if ( !rc_hud_font || !rc_hud_font->value || !gViewPort || !RcRml_Ready() )
+	if ( !rc_hud_font || !rc_hud_font->value || !gViewPort )
+		return false;
+	if ( m_iFace == -2 )
+		m_iFace = RcHudText_Face( m_pFont );
+	if ( m_iFace < 0 || !RcRml_Ready() )
 		return false;
 
 	int r, g, b, a;
@@ -188,7 +239,7 @@ bool CRcTextLabel::PaintSmooth( void )
 	char style[256];
 	sprintf( style, "left: %.1fpx; top: %.1fpx; width: %.1fpx; height: %.1fpx; justify-content: %s; align-items: %s; "
 		"text-align: %s; font-size: %.0fpx; font-weight: %s;", fx0, fy0, fx1 - fx0, fy1 - fy0, across[align % 3],
-		across[align / 3], sides[align % 3], px, m_iFace == RC_FACE_CHAPTER ? "bold" : "normal" );
+		across[align / 3], sides[align % 3], px, s_RcHudFaces[m_iFace].bold ? "bold" : "normal" );
 	if ( strcmp( style, m_szStyle ) )
 	{
 		strcpy( m_szStyle, style );
@@ -206,16 +257,11 @@ bool CRcTextLabel::PaintSmooth( void )
 	if ( m_bTextDirty )
 	{
 		m_bTextDirty = false;
-		// the bitmap fonts' letters have Arial's widths, but the chapter title's space is twice Arial's
-		// (gfx/vgui/fonts/*.chw: 23 pixels in the 30 point "chaptertitle", where Arial has 11.1): there each space is an
-		// en and a hair space of Liberation Sans (0.58 of the size), so the line keeps its length and its underline, drawn
-		// from the bitmap font's width, fits it. "credits" (a space of 7 pixels against 5.2) needs none: at 19 pixels, its
-		// 18.7 rounded up, the letters make up the difference
 		Rml::String rml = RcRml_TextRml( m_szText ), wide;
 		for ( char c : rml )
 		{
-			if ( c == ' ' && m_iFace == RC_FACE_CHAPTER )
-				wide += "\xE2\x80\x82\xE2\x80\x8A";
+			if ( c == ' ' )
+				wide += s_RcHudFaces[m_iFace].space;
 			else
 				wide += c;
 		}

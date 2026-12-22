@@ -7,6 +7,7 @@
 #include "cl_util.h"
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
+#include "rc_hudtext.h"	// ReCoF (B621): smooth text in its labels
 #include "Keypad_guess.h"
 #include "..\game_shared\vgui_loadtga.h"
 
@@ -126,7 +127,7 @@ CKeypad::CKeypad() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pKey9_guess->setParent( m_pPanelBack_guess );
 	m_pKey9_guess->addActionSignal( new CKeypadHandler_Command( this, 10 ) );
 
-	m_pCodeLabel_guess = new Label( "", 247, 39, 149, 32 );
+	m_pCodeLabel_guess = new CRcTextLabel( "", 247, 39, 149, 32 );
 	m_pCodeLabel_guess->setParent( m_pPanelBack_guess );
 	m_pCodeLabel_guess->setFont( m_pFont_guess );
 	m_pCodeLabel_guess->setFgColor( 0, 0, 0, 1 );

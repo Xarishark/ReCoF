@@ -1139,6 +1139,14 @@ static void RcRmlCampaignMenu_f( void )
 }
 
 // HUD_Frame
+static int s_iRcRmlFrames, s_iRcRmlStateFrame = -1;	// B621: pictures drawn, and the one Begin last read GL's state in
+
+// B621: HUD_Redraw, once for each picture (smooth frames draw more than one a game frame), before VGUI paints
+void RcRml_Picture( void )
+{
+	s_iRcRmlFrames++;
+}
+
 void RcRml_Frame( void )
 {
 	if ( s_szRcRmlBrowserDo[0] )	// B615: the browser's play, load or back, out of RmlUi's event handling
@@ -1497,9 +1505,12 @@ bool RcRml_Ready( void )
 void RcRml_RenderContext( Rml::Context *ctx )
 {
 	ctx->Update();
+	s_RcRmlRender.KeepState( s_iRcRmlStateFrame == s_iRcRmlFrames );	// B621: GL's state read once a frame
+	s_iRcRmlStateFrame = s_iRcRmlFrames;
 	s_RcRmlRender.Begin( ScreenWidth, ScreenHeight );
 	ctx->Render();
 	s_RcRmlRender.End();
+	s_RcRmlRender.KeepState( false );
 }
 
 Rml::String RcRml_TextRml( const char *pszLatin1 )

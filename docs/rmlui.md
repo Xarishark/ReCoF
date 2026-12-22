@@ -45,4 +45,4 @@ It draws the page off screen with the game's renderer (`src/cl_dll/rc_rml_render
 
 ## Licences
 
-RmlUi: MIT, `src/external/RmlUi/LICENSE.txt`. FreeType: the FreeType License, `src/external/freetype/LICENSE.TXT` and `FTL.TXT` (portions of this software are copyright (c) 2026 The FreeType Project, www.freetype.org). Inter: SIL Open Font License 1.1, `fonts/OFL.txt` next to the fonts. `rml.rcss` is RmlUi's sample base style sheet (MIT).
+RmlUi: MIT, `src/external/RmlUi/LICENSE.txt`. FreeType: the FreeType License, `src/external/freetype/LICENSE.TXT` and `FTL.TXT` (portions of this software are copyright (c) 2026 The FreeType Project, www.freetype.org). Inter: SIL Open Font License 1.1, `fonts/OFL.txt` next to the fonts. Liberation Sans (the HUD's text, B620): SIL Open Font License 1.1, `fonts/LiberationSans-LICENSE.txt` next to the fonts. `rml.rcss` is RmlUi's sample base style sheet (MIT).

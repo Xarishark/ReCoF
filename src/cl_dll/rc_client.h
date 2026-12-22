@@ -90,6 +90,8 @@ void RcRawMouseShutdown( void );
 // B560 rc_hud_scale: the HUD's scale (1 none), each HUD element drawn at it (CHud::Redraw), and the VGUI surface's
 // hook taken out (IN_Shutdown)
 float RcHudScale( void );
+namespace vgui { class Panel; }
+bool RcHudPanelScale( vgui::Panel *panel, float &s, float &ax, float &ay );	// B620: false when the panel keeps its size
 int RcHudDraw( class CHudBase *p, float flTime );
 void RcHudScaleShutdown( void );
 void RcImeGame( int bGame );	// B555

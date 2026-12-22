@@ -18,6 +18,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "rc_client.h"	// ReCoF
+#include "rc_hudtext.h"	// ReCoF (B620): smooth HUD text
 
 // a method of CHud in 1.6a (called with ecx = &gHUD): the key bound to a command, read from config.cfg
 
@@ -984,7 +985,7 @@ CHUDControl::CHUDControl() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pVoteKickLabel_guess->setParent( m_pLobbyBackground_guess );
 	m_pVoteKickLabel_guess->setPos( 272, 524 );
 
-	m_pTimerLabel_guess = new Label( " ", 0, 0, ScreenWidth, 64 );
+	m_pTimerLabel_guess = new CRcTextLabel( " ", 0, 0, ScreenWidth, 64, RC_FACE_CREDITS );	// ReCoF (B620): each of these
 	m_pTimerLabel_guess->setParent( this );
 	m_pTimerLabel_guess->setFont( m_pCreditsFont_guess );
 	m_pTimerLabel_guess->setFgColor( 255, 255, 255, 0 );
@@ -995,7 +996,7 @@ CHUDControl::CHUDControl() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 	for ( i = 0; i < 32; i++ )
 	{
-		m_pTimerPlusLabel_guess[i] = new Label( " ", 0, 0, 64, 128 );
+		m_pTimerPlusLabel_guess[i] = new CRcTextLabel( " ", 0, 0, 64, 128, RC_FACE_CHAPTER );
 		m_pTimerPlusLabel_guess[i]->setParent( this );
 		m_pTimerPlusLabel_guess[i]->setFont( m_pChapterTitleFont_guess );
 		m_pTimerPlusLabel_guess[i]->setFgColor( 0, 128, 0, 0 );
@@ -1005,7 +1006,7 @@ CHUDControl::CHUDControl() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 		m_pTimerPlusLabel_guess[i]->setVisible( false );
 	}
 
-	m_pMessageLabel2_guess = new Label( " ", 0, ScreenHeight / 2, ScreenWidth, 64 );
+	m_pMessageLabel2_guess = new CRcTextLabel( " ", 0, ScreenHeight / 2, ScreenWidth, 64, RC_FACE_CHAPTER );
 	m_pMessageLabel2_guess->setParent( this );
 	m_pMessageLabel2_guess->setFont( m_pChapterTitleFont_guess );
 	m_pMessageLabel2_guess->setFgColor( 0, 0, 0, 0 );
@@ -1088,7 +1089,7 @@ CHUDControl::CHUDControl() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pLetterboxBottom_guess->setBgColor( 0, 0, 0, 0 );
 	m_pLetterboxBottom_guess->setVisible( true );
 
-	m_pMessageLabel_guess = new Label( " ", 0, 0, ScreenWidth, 64 );
+	m_pMessageLabel_guess = new CRcTextLabel( " ", 0, 0, ScreenWidth, 64, RC_FACE_CREDITS );
 	m_pMessageLabel_guess->setParent( this );
 	m_pMessageLabel_guess->setFont( m_pCreditsFont_guess );
 	m_pMessageLabel_guess->setFgColor( 0, 0, 0, 0 );
@@ -1102,7 +1103,7 @@ CHUDControl::CHUDControl() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pHintBar_guess->setPos( ScreenHeight / 2 - 400, -48 );
 	m_pHintBar_guess->setVisible( false );
 
-	m_pHintLabel_guess = new Label( " ", ScreenHeight / 2 - 400, -48, 800, 48 );
+	m_pHintLabel_guess = new CRcTextLabel( " ", ScreenHeight / 2 - 400, -48, 800, 48, RC_FACE_CREDITS );
 	m_pHintLabel_guess->setParent( this );
 	m_pHintLabel_guess->setFont( m_pCreditsFont_guess );
 	m_pHintLabel_guess->setFgColor( 0, 0, 0, 0 );

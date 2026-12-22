@@ -938,6 +938,8 @@ void RcClient_Init( void )
 	RcDiscord_Init();	// rc_discord.cpp (B316): Discord Rich Presence
 	RcPractice_Init();	// rc_practice.cpp (B317): wallhack, novis, disable_vgui
 	RcRml_Init();		// rc_rml.cpp (B600): the RmlUi trial's commands
+	void RcHudText_Init( void );
+	RcHudText_Init();	// rc_hudtext.cpp (B620): rc_hud_font
 	RcPrefetch_Start();	// B363: the files the HUD reads during play, once in the background
 	RcMusic_Init();		// mp3.cpp (B364): rc_music_thread
 	void RcUiFontGuard( void );
@@ -1633,16 +1635,13 @@ static void RcHudAppUnhook( void )
 	s_ppRcAppVtable = NULL;
 }
 
-static void __fastcall RcHudPushMakeCurrent( void *surface, void *edx, vgui::Panel *panel, bool useInsets )
+// the scale HUD size draws a panel at and the point it grows from, as the projection RcHudPushMakeCurrent gives it;
+// false when the panel keeps its size. B620: also for the smooth HUD text (rc_hudtext.cpp), drawn at its grown size
+bool RcHudPanelScale( vgui::Panel *panel, float &s, float &ax, float &ay )
 {
-	s_pfnRcPushMakeCurrent( surface, edx, panel, useInsets );
-
-	if ( !panel || !gViewPort )
-		return;
-
-	float s = RcHudScale();
-	if ( s <= 1.001f )
-		return;
+	s = RcHudScale();
+	if ( !s_ppRcPushSlot || !panel || !gViewPort || s <= 1.001f )
+		return false;
 
 	// the viewport's child this panel is or is in (top: the HUD, a screen, a menu), and top's child it is or is in
 	// (part), which is what grows; top's own drawing, any other panel (menus, the scope) and a screen HUD size does
@@ -1655,20 +1654,27 @@ static void __fastcall RcHudPushMakeCurrent( void *surface, void *edx, vgui::Pan
 	}
 
 	if ( !top || !part )
-		return;
+		return false;
 
 	CHUDControl *hud = gViewPort->m_pHUDControl_guess;
 	if ( top == hud )
 	{
 		// the letterbox's bars keep theirs
 		if ( part == hud->m_pLetterboxTop_guess || part == hud->m_pLetterboxBottom_guess )
-			return;
+			return false;
 	}
 	else if ( !RcHudScreenScaled( top ) )
-		return;
+		return false;
 
-	float ax, ay;
-	if ( RcHudPartAnchor( top, part, ax, ay ) )
+	return RcHudPartAnchor( top, part, ax, ay );
+}
+
+static void __fastcall RcHudPushMakeCurrent( void *surface, void *edx, vgui::Panel *panel, bool useInsets )
+{
+	s_pfnRcPushMakeCurrent( surface, edx, panel, useInsets );
+
+	float s, ax, ay;
+	if ( RcHudPanelScale( panel, s, ax, ay ) )
 		RcHudScaleAbout( s, ax, ay );
 }
 

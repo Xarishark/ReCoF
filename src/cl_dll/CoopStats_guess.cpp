@@ -10,6 +10,7 @@
 #include "cl_util.h"
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
+#include "rc_hudtext.h"	// ReCoF (B621): smooth text in its labels
 #include "CoopStats_guess.h"
 #include "Credits_guess.h"
 
@@ -30,7 +31,7 @@ CCoopStats::CCoopStats() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 	CSchemeManager *pSchemes = gViewPort->GetSchemeManager();
 
-	m_pTitleLabel_guess = new Label( "STATS - CAMPAIGN WILL AUTORESTART SOON", 0, g_iCoopStatsTitleTall_guess, ScreenWidth, g_iCoopStatsTitleTall_guess );
+	m_pTitleLabel_guess = new CRcTextLabel( "STATS - CAMPAIGN WILL AUTORESTART SOON", 0, g_iCoopStatsTitleTall_guess, ScreenWidth, g_iCoopStatsTitleTall_guess );
 	m_pTitleLabel_guess->setParent( this );
 	m_pTitleLabel_guess->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "credits" ) ) );
 	m_pTitleLabel_guess->setPaintBackgroundEnabled( false );
@@ -40,7 +41,7 @@ CCoopStats::CCoopStats() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 	for ( i = 1; i <= 9; i++ )
 	{
-		m_pStatLabel_guess[1][i] = new Label( "-", ScreenWidth / 2 - g_iCoopStatsWide_guess, ( i - 10 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
+		m_pStatLabel_guess[1][i] = new CRcTextLabel( "-", ScreenWidth / 2 - g_iCoopStatsWide_guess, ( i - 10 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
 		m_pStatLabel_guess[1][i]->setParent( this );
 		m_pStatLabel_guess[1][i]->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "pager" ) ) );
 		m_pStatLabel_guess[1][i]->setPaintBackgroundEnabled( false );
@@ -50,7 +51,7 @@ CCoopStats::CCoopStats() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 	for ( i = 1; i <= 9; i++ )
 	{
-		m_pStatLabel_guess[2][i] = new Label( "-", ScreenWidth / 2 - g_iCoopStatsWide_guess, ( i - 1 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
+		m_pStatLabel_guess[2][i] = new CRcTextLabel( "-", ScreenWidth / 2 - g_iCoopStatsWide_guess, ( i - 1 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
 		m_pStatLabel_guess[2][i]->setParent( this );
 		m_pStatLabel_guess[2][i]->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "pager" ) ) );
 		m_pStatLabel_guess[2][i]->setPaintBackgroundEnabled( false );
@@ -61,7 +62,7 @@ CCoopStats::CCoopStats() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pStatLabel_guess[2][9]->getPos( x, y );
 	y += g_iCoopStatsTall_guess;
 
-	m_pGradeLabel_guess = new Label( " ", ScreenWidth / 2 - g_iCoopStatsWide_guess / 2, y, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
+	m_pGradeLabel_guess = new CRcTextLabel( " ", ScreenWidth / 2 - g_iCoopStatsWide_guess / 2, y, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
 	m_pGradeLabel_guess->setParent( this );
 	m_pGradeLabel_guess->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "pager" ) ) );
 	m_pGradeLabel_guess->setPaintBackgroundEnabled( false );
@@ -71,7 +72,7 @@ CCoopStats::CCoopStats() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 	for ( i = 1; i <= 9; i++ )
 	{
-		m_pStatLabel_guess[3][i] = new Label( "-", ScreenWidth / 2, ( i - 10 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
+		m_pStatLabel_guess[3][i] = new CRcTextLabel( "-", ScreenWidth / 2, ( i - 10 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
 		m_pStatLabel_guess[3][i]->setParent( this );
 		m_pStatLabel_guess[3][i]->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "pager" ) ) );
 		m_pStatLabel_guess[3][i]->setPaintBackgroundEnabled( false );
@@ -81,7 +82,7 @@ CCoopStats::CCoopStats() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 	for ( i = 1; i <= 9; i++ )
 	{
-		m_pStatLabel_guess[4][i] = new Label( "-", ScreenWidth / 2, ( i - 1 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
+		m_pStatLabel_guess[4][i] = new CRcTextLabel( "-", ScreenWidth / 2, ( i - 1 ) * g_iCoopStatsTall_guess + ScreenHeight / 2, g_iCoopStatsWide_guess, g_iCoopStatsTall_guess );
 		m_pStatLabel_guess[4][i]->setParent( this );
 		m_pStatLabel_guess[4][i]->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "pager" ) ) );
 		m_pStatLabel_guess[4][i]->setPaintBackgroundEnabled( false );

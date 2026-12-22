@@ -15,6 +15,9 @@ public:
 	// the window's size in pixels; Begin and End go round each frame's Context::Render
 	void Begin( int iWide, int iTall );
 	void End( void );
+	// B621: Begin uses the shader program, buffers and texture unit it read before instead of asking GL again; for more
+	// than one Begin in a frame (the HUD's labels, rc_hudtext.cpp), when nothing between them changes those
+	void KeepState( bool bKeep ) { m_bKeepState = bKeep; }
 
 	Rml::CompiledGeometryHandle CompileGeometry( Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices ) override;
 	void ReleaseGeometry( Rml::CompiledGeometryHandle geometry ) override;
@@ -33,6 +36,7 @@ private:
 	unsigned int m_uNextTexture = 0;
 	// the state Begin found, put back by End
 	int m_iProgram = 0, m_iArrayBuffer = 0, m_iElementBuffer = 0, m_iActiveTexture = 0;
+	bool m_bKeepState = false;
 };
 
 // an uncompressed or run-length TGA of 24 or 32 bits, as premultiplied RGBA rows top first; false if it is not one

@@ -7,6 +7,7 @@
 #include "cl_util.h"
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
+#include "rc_hudtext.h"	// ReCoF (B621): smooth text in its labels
 #include "RECBInventory_guess.h"
 #include "Documents_guess.h"
 #include "HUDControl_guess.h"
@@ -273,7 +274,7 @@ CRECBInventory::CRECBInventory( int iTrans, int iRemoveMe, int x, int y, int wid
 	SchemeHandle_t hInventoryScheme = pSchemes->getSchemeHandle( "inventory" );
 	Font *pInventoryFont = pSchemes->getFont( hInventoryScheme );
 
-	m_pObjectiveLabel_guess = new Label( "", 404, 354, 301, 97 );
+	m_pObjectiveLabel_guess = new CRcTextLabel( "", 404, 354, 301, 97 );
 	m_pObjectiveLabel_guess->setParent( m_pInventory_guess );
 	m_pObjectiveLabel_guess->setBgColor( 0, 0, 0, 255 );
 	m_pObjectiveLabel_guess->setFgColor( 255, 255, 255, 0 );

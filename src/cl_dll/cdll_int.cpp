@@ -253,6 +253,8 @@ int DLLEXPORT HUD_Redraw( float time, int intermission )
 	RcProf_Frame();	// ReCoF: rc_prof frame boundary
 	RcProfScope prof( RCP_HUD );
 
+	void RcRml_Picture( void );
+	RcRml_Picture();	// ReCoF (B621): the HUD's smooth text reads GL's state once a picture
 	gHUD.Redraw( time, intermission );
 	RcSmooth_Redraw();	// ReCoF (B315): cl_showfps with smooth frames, also when CHud::Redraw returns early
 

@@ -11,6 +11,7 @@
 #include "cl_util.h"
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
+#include "rc_hudtext.h"	// ReCoF (B621): smooth text in its labels
 #include "Credits_guess.h"
 #include "rc_campaign.h"	// ReCoF (B576)
 #include "CoopStats_guess.h"
@@ -146,7 +147,7 @@ CCredits::CCredits() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	for ( i = 1; i <= MAX_CREDIT_LINES_guess; i++ )
 	{
 		y = ScreenHeight;
-		m_pCreditLabel_guess[i] = new Label( " ", 0, y + 64 + i * 32, ScreenWidth, 32 );
+		m_pCreditLabel_guess[i] = new CRcTextLabel( " ", 0, y + 64 + i * 32, ScreenWidth, 32 );
 		m_pCreditLabel_guess[i]->setParent( this );
 		m_pCreditLabel_guess[i]->setFont( m_pCreditsFont_guess );
 		m_pCreditLabel_guess[i]->setFgColor( 0, 0, 0, 255 );
@@ -159,7 +160,7 @@ CCredits::CCredits() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 
 	for ( i = 1; i <= 14; i++ )
 	{
-		m_pStatLabel_guess[i] = new Label( " ", 0, y - 256 + i * 32, ScreenWidth, 32 );
+		m_pStatLabel_guess[i] = new CRcTextLabel( " ", 0, y - 256 + i * 32, ScreenWidth, 32 );
 		m_pStatLabel_guess[i]->setParent( this );
 		m_pStatLabel_guess[i]->setFont( m_pCreditsFont_guess );
 		m_pStatLabel_guess[i]->setFgColor( 0, 0, 0, 255 );
@@ -169,7 +170,7 @@ CCredits::CCredits() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 		m_pStatLabel_guess[i]->setVisible( false );
 	}
 
-	m_pGradeLabel_guess = new Label( " ", 0, y + 256, ScreenWidth, 42 );
+	m_pGradeLabel_guess = new CRcTextLabel( " ", 0, y + 256, ScreenWidth, 42 );
 	m_pGradeLabel_guess->setParent( this );
 	m_pGradeLabel_guess->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "chaptertitle" ) ) );
 	m_pGradeLabel_guess->setFgColor( 0, 0, 0, 255 );
@@ -178,7 +179,7 @@ CCredits::CCredits() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pGradeLabel_guess->setContentAlignment( Label::a_center );
 	m_pGradeLabel_guess->setVisible( false );
 
-	m_pGradeShadowLabel_guess = new Label( " ", 0, y + 256, ScreenWidth, 42 );
+	m_pGradeShadowLabel_guess = new CRcTextLabel( " ", 0, y + 256, ScreenWidth, 42 );
 	m_pGradeShadowLabel_guess->setParent( this );
 	m_pGradeShadowLabel_guess->setFont( pSchemes->getFont( pSchemes->getSchemeHandle( "chaptertitle" ) ) );
 	m_pGradeShadowLabel_guess->setFgColor( 0, 0, 0, 255 );
@@ -187,7 +188,7 @@ CCredits::CCredits() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pGradeShadowLabel_guess->setContentAlignment( Label::a_center );
 	m_pGradeShadowLabel_guess->setVisible( false );
 
-	m_pStatsTitleLabel_guess = new Label( "Statistics and grade", 0, y - 266, ScreenWidth, 42 );
+	m_pStatsTitleLabel_guess = new CRcTextLabel( "Statistics and grade", 0, y - 266, ScreenWidth, 42 );
 	m_pStatsTitleLabel_guess->setParent( this );
 	m_pStatsTitleLabel_guess->setFont( m_pCreditsTitleFont_guess );
 	m_pStatsTitleLabel_guess->setFgColor( 0, 0, 0, 255 );
@@ -196,7 +197,7 @@ CCredits::CCredits() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	m_pStatsTitleLabel_guess->setContentAlignment( Label::a_center );
 	m_pStatsTitleLabel_guess->setVisible( false );
 
-	m_pUnlockLabel_guess = new Label( "Unlocks", 0, y - 266, ScreenWidth, 42 );
+	m_pUnlockLabel_guess = new CRcTextLabel( "Unlocks", 0, y - 266, ScreenWidth, 42 );
 	m_pUnlockLabel_guess->setParent( this );
 	m_pUnlockLabel_guess->setFont( m_pCreditsTitleFont_guess );
 	m_pUnlockLabel_guess->setFgColor( 0, 0, 0, 255 );

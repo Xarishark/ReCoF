@@ -11,6 +11,7 @@
 #include "cl_util.h"
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
+#include "rc_hudtext.h"	// ReCoF (B621): smooth text in its labels
 #include "NoteDocument_guess.h"
 #include "rc_campaign.h"	// ReCoF (B576)
 #include "..\game_shared\vgui_loadtga.h"
@@ -81,7 +82,7 @@ CNoteDocument::CNoteDocument( int iTrans, int iRemoveMe, int x, int y, int wide,
 	SchemeHandle_t hCreditsScheme = pSchemes->getSchemeHandle( "credits" );
 	m_pFont_guess = pSchemes->getFont( hCreditsScheme );
 
-	m_pLineLabel_guess = new Label( "", 0, 0, ScreenWidth, 64 );
+	m_pLineLabel_guess = new CRcTextLabel( "", 0, 0, ScreenWidth, 64 );
 	m_pLineLabel_guess->setParent( this );
 	m_pLineLabel_guess->setFont( m_pFont_guess );
 	m_pLineLabel_guess->setFgColor( 255, 255, 255, 0 );

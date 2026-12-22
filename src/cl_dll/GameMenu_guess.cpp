@@ -9,6 +9,7 @@
 #include "cl_util.h"
 #include "parsemsg.h"
 #include "vgui_TeamFortressViewport.h"
+#include "rc_hudtext.h"	// ReCoF (B621): smooth text in its labels
 #include "GameMenu_guess.h"
 #include "SaveLoad_guess.h"
 #include "Unlockables_guess.h"
@@ -108,7 +109,7 @@ CGameMenu::CGameMenu() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 	SchemeHandle_t hCreditsScheme = pSchemes->getSchemeHandle( "credits" );
 	m_pCreditsFont_guess = pSchemes->getFont( hCreditsScheme );
 
-	m_pVersionLabel_guess = new Label( "", 5, 5, 256, 32 );
+	m_pVersionLabel_guess = new CRcTextLabel( "", 5, 5, 256, 32 );
 	m_pVersionLabel_guess->setFont( m_pCreditsFont_guess );
 	m_pVersionLabel_guess->setParent( this );
 	m_pVersionLabel_guess->setBgColor( 0, 0, 0, 255 );
@@ -274,7 +275,7 @@ CGameMenu::CGameMenu() : Panel( 0, 0, ScreenWidth, ScreenHeight )
 		m_pRcLoadButton[i]->setArmedColor( 255, 0, 0, 0 );
 	}
 
-	m_pAuthorLabel_guess = new Label( " ", 0, 0, ScreenWidth, 64 );
+	m_pAuthorLabel_guess = new CRcTextLabel( " ", 0, 0, ScreenWidth, 64 );
 	m_pAuthorLabel_guess->setParent( this );
 	m_pAuthorLabel_guess->setFgColor( 255, 255, 255, 0 );
 	m_pAuthorLabel_guess->setBgColor( 0, 0, 0, 255 );

@@ -16,8 +16,7 @@
     "program": ["cof.exe"],
     "args": ["--prepare", "--game={input:game}"],
     "label": "A copy of your Cry of Fear for ReCoF",
-    "done": ["{data}/setup/cry-of-fear-1.6a.txt", "{install}/filesystem_stdio.dll"],
-    "keeps_copy": true
+    "done": ["{data}/setup/cry-of-fear-1.6a.txt", "{install}/filesystem_stdio.dll"]
   },
   "start": {
     "program": ["cof.exe"],
@@ -81,7 +80,6 @@
     }
   ],
   "folders": {
-    "game": [{ "path": "{install}/cryoffear/maps" }],
     "crashes": [{ "path": "{install}/crashes" }],
     "mods": [{ "path": "{install}/cryoffear/custom" }]
   },

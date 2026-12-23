@@ -17,7 +17,8 @@ Usage:
    described in that repository's docs/releases.md.
 3. Writes build/release/v<version>/upload/ReCoF-v<version>.zip, the same files
    in one zip for installing by hand (sw.dll included, which the launcher set
-   lists as a copy of hw.dll).
+   lists as a copy of hw.dll), plus recomplauncher.json, with which RecompLauncher
+   sets up and starts this zip.
 
 The four files then go to the GitHub release v<version> of caixax/ReCoF
 (command printed at the end). The release body is the changelog the launcher
@@ -47,6 +48,11 @@ FILES = [
     ("cryoffear/cl_dlls/hl.dll", "hl.dll", "game logic (server DLL)"),
     ("cryoffear/cl_dlls/client.dll", "client.dll", "client DLL and renderer"),
     ("cryoffear/cl_dlls/GameUI.dll", "GameUI.dll", "menus"),
+]
+
+# (path in the zip, file in the repository) that only the zip for installing by hand has
+HAND_ZIP = [
+    ("recomplauncher.json", "recomplauncher.json"),
 ]
 
 # the title and the warning of README-ReCoF-TEST.txt, by channel
@@ -284,6 +290,8 @@ def main():
             for name in sorted(names):
                 p = os.path.join(dirpath, name)
                 z.write(p, os.path.relpath(p, stage).replace("\\", "/"))
+        for name, src in HAND_ZIP:
+            z.write(os.path.join(ROOT, *src.split("/")), name)
 
     print("\nupload these to the GitHub release v%s of caixax/ReCoF:" % version)
     for name in sorted(os.listdir(upload)):

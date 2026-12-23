@@ -49,6 +49,8 @@ ReCoF's own achievements, kept by the player in a signed file that the game writ
 
 `%APPDATA%\ReCoF\achievements\<steamid64>.dat`, one per Steam account, shared by every ReCoF copy on the computer. The Steam ID is the 64-bit one in decimal (`7656119...`).
 
+When `RECOMPLAUNCHER_DATA` is set (RecompLauncher starts the game with it), the file is `achievements\<steamid64>.dat` in that folder instead, and the one under `%APPDATA%` is neither read nor written.
+
 The file is one line of ASCII:
 
 ```

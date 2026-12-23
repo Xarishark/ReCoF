@@ -1,6 +1,7 @@
 // ReCoF (B562): achievements, the client's half (docs/achievements.md). hl.dll decides when a player earns one
 // (src/dlls/rc_achieve.cpp) and sends RcAchieve to that player alone; this keeps them in the player's signed file,
-// %APPDATA%\ReCoF\achievements\<steamid64>.dat, which the ReCoF Launcher reads too, and shows a popup. The list of
+// %APPDATA%\ReCoF\achievements\<steamid64>.dat, which the ReCoF Launcher reads too, and shows a popup (under
+// RecompLauncher in achievements\ of the data folder it gives the game, RECOMPLAUNCHER_DATA). The list of
 // achievements (names, descriptions, categories, the hidden ones) is recof-achievements.json next to cof.exe.
 // The file is RCA1.<payload>.<signature>: the payload is the JSON in base64, the signature HMAC-SHA256 over the
 // Steam ID and the JSON, so a file changed by hand (or another account's) does not count. The key comes from
@@ -33,6 +34,7 @@
 #define RC_ACH_MAGIC		"RCA1"
 #define RC_ACH_DOMAIN		"ReCoF achievements v1\n"
 #define RC_ACH_MAX_FILE		( 1 << 20 )
+#define RC_ACH_PATH		( MAX_PATH * 3 )	// a path in UTF-8
 #define RC_ACH_MAX_GOT		256
 #define RC_ACH_MAX_DEF		128
 #define RC_ACH_MAX_CAT		16
@@ -285,9 +287,18 @@ static void RcAchExeDir( char *dir, int len )
 		*pszSlash = 0;
 }
 
-static char *RcAchReadAll( const char *path, int *pLen )
+// a path in the code page cp: UTF-8 in the data folder of RecompLauncher, which can have any letters in it
+static const wchar_t *RcAchWide( const char *path, wchar_t *out, unsigned int cp )
 {
-	FILE *f = fopen( path, "rb" );
+	if ( !MultiByteToWideChar( cp, 0, path, -1, out, RC_ACH_PATH ) )
+		out[0] = 0;
+	return out;
+}
+
+static char *RcAchReadAll( const char *path, int *pLen, unsigned int cp = CP_ACP )
+{
+	wchar_t wide[RC_ACH_PATH];
+	FILE *f = _wfopen( RcAchWide( path, wide, cp ), L"rb" );
 	if ( !f )
 		return NULL;
 	fseek( f, 0, SEEK_END );
@@ -407,7 +418,8 @@ static RcAchGot_t s_RcGot[RC_ACH_MAX_GOT];
 static int s_nRcGot;
 static unsigned long long s_ulRcSid;	// the account s_RcGot is of, 0 before it was read
 static int s_iRcFile = RCACH_NONE;
-static char s_szRcBase[MAX_PATH];	// the file's path without its extension
+static char s_szRcBase[RC_ACH_PATH];	// the file's path without its extension
+static unsigned int s_uRcPage = CP_ACP;	// its code page
 
 // letters, digits and . _ + - only: what the ids and versions use, so the JSON needs no escapes
 static void RcAchClean( char *dst, int size, const char *src )
@@ -422,9 +434,27 @@ static void RcAchClean( char *dst, int size, const char *src )
 	dst[i] = 0;
 }
 
-// %APPDATA%\ReCoF\achievements\<steamid64> (made if missing); false without a folder
+// %APPDATA%\ReCoF\achievements\<steamid64> (made if missing), or under RecompLauncher the same in its data folder,
+// with nothing read from or written to the other one; false without a folder
 static bool RcAchBase( unsigned long long sid, char *out, int len, bool bCreate )
 {
+	wchar_t data[MAX_PATH], wide[RC_ACH_PATH];
+	DWORD n = GetEnvironmentVariableW( L"RECOMPLAUNCHER_DATA", data, MAX_PATH );
+	if ( n )
+	{
+		char utf8[RC_ACH_PATH];
+		if ( n >= MAX_PATH || !WideCharToMultiByte( CP_UTF8, 0, data, -1, utf8, sizeof( utf8 ), NULL, NULL ) )
+			return false;
+		s_uRcPage = CP_UTF8;
+		_snprintf( out, len, "%s\\achievements", utf8 );
+		out[len - 1] = 0;
+		if ( bCreate )
+			CreateDirectoryW( RcAchWide( out, wide, CP_UTF8 ), NULL );
+		_snprintf( out, len, "%s\\achievements\\%llu%s", utf8, sid, RC_ACHIEVE_OFFICIAL ? "" : ".dev" );
+		out[len - 1] = 0;
+		return true;
+	}
+
 	char app[MAX_PATH];
 	if ( FAILED( SHGetFolderPathA( NULL, CSIDL_APPDATA, NULL, 0, app ) ) )
 		return false;
@@ -445,7 +475,7 @@ static bool RcAchBase( unsigned long long sid, char *out, int len, bool bCreate 
 static bool RcAchReadFile( const char *path, const char *pszSid )
 {
 	int len = 0;
-	char *text = RcAchReadAll( path, &len );
+	char *text = RcAchReadAll( path, &len, s_uRcPage );
 	if ( !text )
 		return false;
 	while ( len > 0 && ( text[len - 1] == '\n' || text[len - 1] == '\r' || text[len - 1] == ' ' ) )
@@ -520,7 +550,8 @@ static bool RcAchLoad( void )
 	if ( !RcAchBase( sid, s_szRcBase, sizeof( s_szRcBase ), false ) )
 		return false;
 
-	char sz[24], path[MAX_PATH];
+	char sz[24], path[RC_ACH_PATH];
+	wchar_t wide[RC_ACH_PATH];
 	_snprintf( sz, sizeof( sz ), "%llu", sid );
 	sz[sizeof( sz ) - 1] = 0;
 	s_nRcGot = 0;
@@ -533,7 +564,7 @@ static bool RcAchLoad( void )
 		return true;
 	}
 	s_nRcGot = 0;
-	bool bThere = GetFileAttributesA( path ) != INVALID_FILE_ATTRIBUTES;
+	bool bThere = GetFileAttributesW( RcAchWide( path, wide, s_uRcPage ) ) != INVALID_FILE_ATTRIBUTES;
 	s_iRcFile = bThere ? RCACH_BAD : RCACH_NONE;
 	_snprintf( path, sizeof( path ), "%s.dat.bak", s_szRcBase );
 	path[sizeof( path ) - 1] = 0;
@@ -585,25 +616,29 @@ static bool RcAchSave( void )
 	strcat( line, "\n" );
 	free( json );
 
-	char tmp[MAX_PATH], dat[MAX_PATH], old[MAX_PATH];
+	char tmp[RC_ACH_PATH], dat[RC_ACH_PATH], old[RC_ACH_PATH];
+	wchar_t wtmp[RC_ACH_PATH], wdat[RC_ACH_PATH], wold[RC_ACH_PATH];
 	_snprintf( tmp, sizeof( tmp ), "%s.dat.tmp", s_szRcBase );
 	_snprintf( dat, sizeof( dat ), "%s.dat", s_szRcBase );
 	_snprintf( old, sizeof( old ), "%s.dat.%s", s_szRcBase, s_iRcFile == RCACH_BAD ? "bad" : "bak" );
 	tmp[sizeof( tmp ) - 1] = dat[sizeof( dat ) - 1] = old[sizeof( old ) - 1] = 0;
-	FILE *f = fopen( tmp, "wb" );
+	RcAchWide( tmp, wtmp, s_uRcPage );
+	RcAchWide( dat, wdat, s_uRcPage );
+	RcAchWide( old, wold, s_uRcPage );
+	FILE *f = _wfopen( wtmp, L"wb" );
 	bool ok = f && fwrite( line, 1, strlen( line ), f ) == strlen( line );
 	if ( f )
 		ok = !fclose( f ) && ok;
 	free( line );
 	if ( ok )
 	{
-		if ( GetFileAttributesA( dat ) != INVALID_FILE_ATTRIBUTES )
-			MoveFileExA( dat, old, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
-		ok = MoveFileExA( tmp, dat, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) != 0;
+		if ( GetFileAttributesW( wdat ) != INVALID_FILE_ATTRIBUTES )
+			MoveFileExW( wdat, wold, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH );
+		ok = MoveFileExW( wtmp, wdat, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) != 0;
 	}
 	if ( !ok )
 	{
-		DeleteFileA( tmp );
+		DeleteFileW( wtmp );
 		gEngfuncs.Con_Printf( "ReCoF achievements: could not write %s\n", dat );
 		return false;
 	}

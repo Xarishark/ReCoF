@@ -25,7 +25,9 @@
     "env": { "WINEDLLOVERRIDES": "opengl32=n,b", "SteamAppId": "223710", "SteamGameId": "223710" }
   },
   "saves": [
+    "{install}/SAVE",
     "{install}/cryoffear/SAVE",
+    "{install}/config.cfg",
     "{install}/cryoffear/scriptsettings.dat",
     "{install}/cryoffear/alt.dat",
     "{install}/cryoffear/config.cfg",

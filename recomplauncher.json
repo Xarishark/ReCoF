@@ -1,0 +1,98 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "caixax/ReCoF",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Cry of Fear folder (Steam, version 1.6a)",
+      "help": "The folder with cof.exe in it. In Steam, right-click Cry of Fear, then Manage, Browse local files. It is only read: ReCoF plays from a copy of its own, about 5 GB.",
+      "role": "game",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "cof.exe" }
+    }
+  ],
+  "prepare": {
+    "program": ["cof.exe"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "A copy of your Cry of Fear for ReCoF",
+    "done": ["{data}/setup/cry-of-fear-1.6a.txt", "{install}/filesystem_stdio.dll"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["cof.exe"],
+    "args": ["-basedir", "cryoffear", "-game", "cryoffear", "-hw", "-gl", "-heapsize", "1536000", "-no3dmenu", "-condebug"],
+    "env": { "WINEDLLOVERRIDES": "opengl32=n,b", "SteamAppId": "223710", "SteamGameId": "223710" }
+  },
+  "saves": [
+    "{install}/cryoffear/SAVE",
+    "{install}/cryoffear/scriptsettings.dat",
+    "{install}/cryoffear/alt.dat",
+    "{install}/cryoffear/config.cfg",
+    "{install}/cryoffear/autoexec.cfg",
+    "{install}/cryoffear/user.scr",
+    "{data}/achievements"
+  ],
+  "config": [
+    { "id": "main", "format": "ini", "file": [{ "path": "{data}/recof-settings.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window",
+      "help": "Borderless covers the screen when the resolution is the desktop's.",
+      "group": "Display",
+      "choices": [
+        { "label": "Full Screen", "set": { "Cry of Fear/ScreenWindowed": "0" } },
+        { "label": "Borderless", "set": { "Cry of Fear/ScreenWindowed": "2" } },
+        { "label": "Window", "set": { "Cry of Fear/ScreenWindowed": "1" } }
+      ],
+      "defaults": { "Cry of Fear/ScreenWindowed": "0" }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "The game's own Options, Graphics, Display page lists every size of your screen.",
+      "group": "Display",
+      "choices": [
+        { "label": "640 x 480", "set": { "Cry of Fear/ScreenWidth": "640", "Cry of Fear/ScreenHeight": "480" } },
+        { "label": "1280 x 720", "set": { "Cry of Fear/ScreenWidth": "1280", "Cry of Fear/ScreenHeight": "720" } },
+        { "label": "1280 x 800", "set": { "Cry of Fear/ScreenWidth": "1280", "Cry of Fear/ScreenHeight": "800" } },
+        { "label": "1600 x 900", "set": { "Cry of Fear/ScreenWidth": "1600", "Cry of Fear/ScreenHeight": "900" } },
+        { "label": "1920 x 1080", "set": { "Cry of Fear/ScreenWidth": "1920", "Cry of Fear/ScreenHeight": "1080" } },
+        { "label": "1920 x 1200", "set": { "Cry of Fear/ScreenWidth": "1920", "Cry of Fear/ScreenHeight": "1200" } },
+        { "label": "2560 x 1440", "set": { "Cry of Fear/ScreenWidth": "2560", "Cry of Fear/ScreenHeight": "1440" } },
+        { "label": "3440 x 1440", "set": { "Cry of Fear/ScreenWidth": "3440", "Cry of Fear/ScreenHeight": "1440" } },
+        { "label": "3840 x 2160", "set": { "Cry of Fear/ScreenWidth": "3840", "Cry of Fear/ScreenHeight": "2160" } }
+      ],
+      "defaults": { "Cry of Fear/ScreenWidth": "640", "Cry of Fear/ScreenHeight": "480" }
+    },
+    {
+      "id": "intro",
+      "label": "Intro Videos",
+      "in": "args",
+      "group": "Display",
+      "choices": [
+        { "label": "Play", "args": [] },
+        { "label": "Skip", "args": ["-novid"] }
+      ]
+    }
+  ],
+  "folders": {
+    "game": [{ "path": "{install}/cryoffear/maps" }],
+    "crashes": [{ "path": "{install}/crashes" }],
+    "mods": [{ "path": "{install}/cryoffear/custom" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "help": "Custom campaigns, each in a folder of its own.", "open": "mods" },
+    { "id": "crashes", "label": "Open Crash Reports", "open": "crashes" }
+  ],
+  "handles_discord_presence": true,
+  "looks": {
+    "allowed": false,
+    "reason": "ReCoF comes with its own opengl32.dll, the file a look would have to replace."
+  },
+  "system": {
+    "notes": "You need Cry of Fear on Steam, and Steam has to be running while you play. On Windows 11, ReCoF does not start while Smart App Control is on."
+  }
+}

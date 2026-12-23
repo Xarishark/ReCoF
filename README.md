@@ -20,7 +20,7 @@ ReCoF fixes the bugs of **Cry of Fear** (Steam release, version string `1.6a`) a
 > curl -fsSL https://recof.dev/install.sh | bash
 > ```
 >
-> ReCoF also installs from [RecompLauncher](https://recomplauncher.com/game/recof): choose your Cry of Fear folder there and it sets up a copy with ReCoF in it. Your saves and achievements from other copies are not carried over.
+> ReCoF also installs from [RecompLauncher](https://recomplauncher.com/game/recof): choose your Cry of Fear folder there and it sets up a copy with ReCoF in it. Your settings and unlocks come along; saves and achievements do not.
 
 > [!WARNING]
 > **Windows 11 and Smart App Control.** ReCoF's files are not digitally signed yet. On a PC where Smart App Control is on, Windows refuses to load them and the game stops with a "Bad Image" error that names `hw.dll` (error status `0xc0e90002`). To play ReCoF, turn it off: open **Windows Security**, go to **App & browser control**, click **Smart App Control settings** and choose **Off**. A shortcut: press Win+R, type `windowsdefender://smartapp/` and press Enter. On many versions of Windows 11 it cannot be turned back on afterwards without resetting Windows; Microsoft Defender keeps protecting the PC either way.

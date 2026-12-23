@@ -24,7 +24,7 @@ static const WCHAR rc_wszMark[] = L"setup\\cry-of-fear-1.6a.txt";
 // the launchers
 static const WCHAR *const rc_rgpwszSkip[] =
 {
-	L"cryoffear\\SAVE", L"cryoffear\\perflogs", L"crashes", L"qconsole.log", L".recof", L"recompdata", L"recof-setup.tmp"
+	L"SAVE", L"cryoffear\\SAVE", L"cryoffear\\perflogs", L"crashes", L"qconsole.log", L".recof", L"recompdata", L"recof-setup.tmp"
 };
 
 // Files and folders ReCoF does not ship and cannot start without

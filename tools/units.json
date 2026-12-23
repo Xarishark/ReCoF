@@ -12408,6 +12408,10 @@
           "source": "src/launcher/LoadBlob.cpp"
         },
         {
+          "name": "rc_prepare",
+          "source": "src/launcher/rc_prepare.cpp"
+        },
+        {
           "name": "registry",
           "source": "src/launcher/registry.cpp"
         },
@@ -12442,7 +12446,8 @@
           "launcher",
           "LoadBlob",
           "registry",
-          "SteamAppStartup_guess"
+          "SteamAppStartup_guess",
+          "rc_prepare"
         ]
       }
     },

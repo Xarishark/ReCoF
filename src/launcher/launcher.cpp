@@ -20,6 +20,7 @@
 #include "icommandline.h"
 #include "iregistry.h"
 #include "SteamAppStartup_guess.h"
+#include "rc_prepare.h"
 
 // ReCoF (B296): the NVIDIA and AMD drivers look for these exports in the main executable and give the
 // process the discrete GPU of a hybrid graphics laptop; without them the game ran on the integrated
@@ -248,6 +249,10 @@ int APIENTRY WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 	char *szExeName;
 	const char *pszGame;
 	bool restart;
+
+	// ReCoF: the setup step of RecompLauncher, only with --prepare
+	if ( RcPrepare_Wanted( lpCmdLine ) )
+		return RcPrepare_Run();
 
 	if ( ShouldLaunchAppViaSteam_guess( lpCmdLine, "filesystem_steam.dll", "filesystem_stdio.dll" ) )
 		return 0;

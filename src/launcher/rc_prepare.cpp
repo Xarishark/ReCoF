@@ -1,9 +1,11 @@
 // ReCoF: cof.exe --prepare --game=<Cry of Fear folder>, the setup step of RecompLauncher
 // (recomplauncher.json). A ReCoF release has the layout of the game folder, so the step fills the folder of
 // this cof.exe with the files of the player's own Cry of Fear 1.6a and leaves every file that is already there
-// alone: ReCoF's own files, and the settings of a player who runs the step again. The player's folder is only
-// read. It opens no window: it prints "progress <0-1> <text>" lines, and "wrong-input game <reason>" for a
-// folder it cannot use. Nothing here runs without --prepare.
+// alone: ReCoF's own files, and the settings of a player who runs the step again. Every run with a usable folder
+// fills in what is missing. A game that was set up before does not need the folder any more: when it is gone or not
+// the right one, the step still ends well. The player's folder is only read. It opens no window: it prints
+// "progress <0-1> <text>" lines, and "wrong-input game <reason>" for a folder it cannot use. Nothing here runs
+// without --prepare.
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -39,7 +41,8 @@ struct RcCopy
 	WCHAR		wszTo[RC_PATH];
 	WCHAR		wszTemp[RC_PATH];
 	bool		bCopy;			// false: only add up what is missing
-	__int64		nTotal;
+	int			nMissing;		// files to copy
+	__int64		nTotal;			// and their bytes
 	__int64		nDone;
 	int			nPercent;
 };
@@ -207,6 +210,7 @@ static int RcCopyFolder( RcCopy *pCopy, const WCHAR *pwszRel )
 		__int64 nSize = ( (__int64)find.nFileSizeHigh << 32 ) | find.nFileSizeLow;
 		if ( !pCopy->bCopy )
 		{
+			pCopy->nMissing++;
 			pCopy->nTotal += nSize;
 			continue;
 		}
@@ -233,6 +237,23 @@ static int RcCopyFolder( RcCopy *pCopy, const WCHAR *pwszRel )
 	return nResult;
 }
 
+// Why the player's folder cannot be used, NULL when it can
+static const char *RcFolderProblem( const RcCopy *pCopy )
+{
+	if ( RcInside( pCopy->wszFrom, pCopy->wszTo ) || RcInside( pCopy->wszTo, pCopy->wszFrom ) )
+		return "This is ReCoF's own folder. Choose the folder Steam installed Cry of Fear in.";
+
+	if ( !RcExists( pCopy->wszFrom, L"cof.exe" ) || !RcHasGame( pCopy->wszFrom ) )
+		return "This is not the Cry of Fear folder. Choose the one with cof.exe and the cryoffear folder in it (in Steam: Manage, Browse local files).";
+
+	// 1.6a, or a 1.6a with ReCoF already in it, whose hw.dll and hl.dll are ReCoF's
+	if ( !RcHasSize( pCopy->wszFrom, L"hw.dll", RC_HW_SIZE ) && !RcHasSize( pCopy->wszFrom, L"cryoffear\\cl_dlls\\hl.dll", RC_HL_SIZE ) &&
+		!RcExists( pCopy->wszFrom, L"recof-cvars.json" ) )
+		return "This is not Cry of Fear 1.6a, the version ReCoF needs. Let Steam update Cry of Fear, then choose its folder.";
+
+	return NULL;
+}
+
 bool RcPrepare_Wanted( const char *lpCmdLine )
 {
 	return !strncmp( lpCmdLine, "--prepare", 9 ) && ( !lpCmdLine[9] || lpCmdLine[9] == ' ' );
@@ -240,7 +261,6 @@ bool RcPrepare_Wanted( const char *lpCmdLine )
 
 int RcPrepare_Run( void )
 {
-	static const char szOldVersion[] = "This is not Cry of Fear 1.6a, the version ReCoF needs. Let Steam update Cry of Fear, then choose its folder.";
 	WCHAR wszData[RC_PATH], wszMark[RC_PATH], *pwszSlash;
 	RcCopy copy;
 
@@ -260,28 +280,23 @@ int RcPrepare_Run( void )
 		return 1;
 	}
 
-	if ( GetFileAttributesW( wszMark ) != 0xFFFFFFFF && RcHasGame( copy.wszTo ) )
+	bool bFolder = RcGameArg( copy.wszFrom );
+	const char *pszProblem = bFolder ? RcFolderProblem( &copy ) : NULL;
+	if ( !bFolder || pszProblem )
 	{
-		RcPrint( "progress 1 Already built\n" );
-		return 0;
-	}
+		// An update of a game that is set up never fails on a folder it does not need any more
+		if ( GetFileAttributesW( wszMark ) != 0xFFFFFFFF && RcHasGame( copy.wszTo ) )
+		{
+			RcPrint( "progress 1 Already built\n" );
+			return 0;
+		}
 
-	if ( !RcGameArg( copy.wszFrom ) )
-	{
+		if ( pszProblem )
+			return RcWrongFolder( pszProblem );
+
 		RcPrint( "Choose your Cry of Fear folder, the one with cof.exe in it.\n" );
 		return 1;
 	}
-
-	if ( RcInside( copy.wszFrom, copy.wszTo ) || RcInside( copy.wszTo, copy.wszFrom ) )
-		return RcWrongFolder( "This is ReCoF's own folder. Choose the folder Steam installed Cry of Fear in." );
-
-	if ( !RcExists( copy.wszFrom, L"cof.exe" ) || !RcHasGame( copy.wszFrom ) )
-		return RcWrongFolder( "This is not the Cry of Fear folder. Choose the one with cof.exe and the cryoffear folder in it (in Steam: Manage, Browse local files)." );
-
-	// 1.6a, or a 1.6a with ReCoF already in it, whose hw.dll and hl.dll are ReCoF's
-	if ( !RcHasSize( copy.wszFrom, L"hw.dll", RC_HW_SIZE ) && !RcHasSize( copy.wszFrom, L"cryoffear\\cl_dlls\\hl.dll", RC_HL_SIZE ) &&
-		!RcExists( copy.wszFrom, L"recof-cvars.json" ) )
-		return RcWrongFolder( szOldVersion );
 
 	// What a stopped run left
 	SetFileAttributesW( copy.wszTemp, FILE_ATTRIBUTE_NORMAL );
@@ -303,10 +318,13 @@ int RcPrepare_Run( void )
 		return 1;
 	}
 
-	copy.bCopy = true;
-	nResult = RcCopyFolder( &copy, L"" );
-	if ( nResult )
-		return nResult;
+	if ( copy.nMissing )
+	{
+		copy.bCopy = true;
+		nResult = RcCopyFolder( &copy, L"" );
+		if ( nResult )
+			return nResult;
+	}
 
 	// The mark, last; its folders are made one by one, those that exist stay
 	for ( pwszSlash = wcschr( wszMark, L'\\' ); pwszSlash; pwszSlash = wcschr( pwszSlash + 1, L'\\' ) )

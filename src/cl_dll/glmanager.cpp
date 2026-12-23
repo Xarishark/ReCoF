@@ -74,6 +74,10 @@ int SetSteamAppValue_guess( const char *pszValueName, const char *pszData )
 	HKEY hKey;
 	DWORD dwDisposition;
 
+	// ReCoF: RecompLauncher starts the game with its own arguments (recomplauncher.json), not those of Steam
+	if ( GetEnvironmentVariableW( L"RECOMPLAUNCHER_DATA", NULL, 0 ) )
+		return 0;
+
 	strcpy( szKey, "Software\\Valve\\Steam\\Apps\\70_Cry of Fear" );
 
 	if ( RegCreateKeyEx( HKEY_CURRENT_USER, szKey, 0, NULL, 0, KEY_ALL_ACCESS, NULL, &hKey, &dwDisposition ) == ERROR_SUCCESS )

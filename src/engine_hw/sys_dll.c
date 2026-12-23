@@ -783,6 +783,12 @@ void ForceReloadProfile( void )
 	}
 }
 
+// ReCoF: under RecompLauncher the values of the registry functions are in an ini file, the key as the section
+// (src/public/registry.cpp). In ReCoF's own section, as rc_coop.c, so no address the speedrun tools read moves
+int RcIni_Read( const char *section, const char *key, char *out, int size );
+int RcIni_Write( const char *section, const char *key, const char *value );
+#pragma code_seg( ".rctext" )
+
 /*
 ==============
 Sys_GetRegKeyValue
@@ -802,6 +808,16 @@ void Sys_GetRegKeyValue( char *pszSubKey, char *pszElement, char *pszReturnStrin
 
 	if ( nReturnLength > 1024 )
 		return;
+
+	switch ( RcIni_Read( pszSubKey, pszElement, szBuff, nReturnLength ) )
+	{
+	case 1:
+		strcpy( pszReturnString, szBuff );
+		return;
+	case 0:
+		RcIni_Write( pszSubKey, pszElement, pszDefaultValue );
+		return;
+	}
 
 	hkeyRoot = HKEY_CURRENT_USER;
 	if ( !_strnicmp( pszSubKey, "HKEY_LOCAL_MACHINE", 18 ) )
@@ -896,6 +912,9 @@ void Sys_SetRegKeyValue( char *pszSubKey, char *pszElement, char *pszValue )
 	HKEY	hKey;
 	DWORD	dwDisposition;
 
+	if ( RcIni_Write( pszSubKey, pszElement, pszValue ) )
+		return;
+
 	lResult = RegCreateKeyEx( HKEY_CURRENT_USER, pszSubKey, 0, "String", REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, NULL, &hKey, &dwDisposition );
 	if ( lResult != ERROR_SUCCESS )
 		return;
@@ -904,6 +923,7 @@ void Sys_SetRegKeyValue( char *pszSubKey, char *pszElement, char *pszValue )
 
 	RegCloseKey( hKey );
 }
+#pragma code_seg()
 
 qboolean Voice_GetClientListening( int iReceiver, int iSender )
 {

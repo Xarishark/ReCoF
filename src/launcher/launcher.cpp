@@ -22,6 +22,9 @@
 #include "SteamAppStartup_guess.h"
 #include "rc_prepare.h"
 
+// registry.cpp
+int RcIni_Write( const char *section, const char *key, const char *value );
+
 // ReCoF (B296): the NVIDIA and AMD drivers look for these exports in the main executable and give the
 // process the discrete GPU of a hybrid graphics laptop; without them the game ran on the integrated
 // one. A per application choice in Windows Settings, Graphics still wins. Both are const, so they sit
@@ -311,8 +314,9 @@ int APIENTRY WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 	// missing, and Windows 10 drivers can list no 16 bit mode at all; with an empty list -fullscreen opened a 640x480
 	// window and wrote 0 for the width, height and depth, which kept the list empty at every later start. hw.dll keeps
 	// its settings under the Cry of Fear key, and the registry object here opens the Half-Life one (retail)
+	// (RecompLauncher: the ini file of registry.cpp)
 	HKEY hRcVideo;
-	if ( RegCreateKeyEx( HKEY_CURRENT_USER, "Software\\Valve\\Cry of Fear\\Settings", 0, NULL, REG_OPTION_NON_VOLATILE,
+	if ( !RcIni_Write( "Cry of Fear", "ScreenBPP", "32" ) && RegCreateKeyEx( HKEY_CURRENT_USER, "Software\\Valve\\Cry of Fear\\Settings", 0, NULL, REG_OPTION_NON_VOLATILE,
 		KEY_QUERY_VALUE | KEY_SET_VALUE, NULL, &hRcVideo, NULL ) == ERROR_SUCCESS )
 	{
 		DWORD dwBpp = 0, dwType = 0, dwSize = sizeof( dwBpp );

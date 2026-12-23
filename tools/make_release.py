@@ -18,7 +18,8 @@ Usage:
 3. Writes build/release/v<version>/upload/ReCoF-v<version>.zip, the same files
    in one zip for installing by hand (sw.dll included, which the launcher set
    lists as a copy of hw.dll), plus recomplauncher.json, with which RecompLauncher
-   sets up and starts this zip.
+   sets up and starts this zip, and the license texts of ReCoF and the
+   libraries in it.
 
 The four files then go to the GitHub release v<version> of caixax/ReCoF
 (command printed at the end). The release body is the changelog the launcher
@@ -53,6 +54,16 @@ FILES = [
 # (path in the zip, file in the repository) that only the zip for installing by hand has
 HAND_ZIP = [
     ("recomplauncher.json", "recomplauncher.json"),
+    ("LICENSE", "LICENSE"),
+    ("LICENSES/GPL-3.0.txt", "LICENSES/GPL-3.0.txt"),
+    ("LICENSES/Half-Life-1-SDK.txt", "LICENSES/Half-Life-1-SDK.txt"),
+    ("LICENSES/AngelScript.md", "src/external/angelscript/LICENSE.md"),
+    ("LICENSES/RmlUi.txt", "src/external/RmlUi/LICENSE.txt"),
+    ("LICENSES/RmlUi-Containers.txt", "src/external/RmlUi/Include/RmlUi/Core/Containers/LICENSE.txt"),
+    ("LICENSES/FreeType.txt", "src/external/freetype/LICENSE.TXT"),
+    ("LICENSES/FreeType-FTL.txt", "src/external/freetype/FTL.TXT"),
+    ("LICENSES/discord-rpc.txt", "src/external/discord-rpc/LICENSE"),
+    ("LICENSES/RapidJSON.txt", "src/external/rapidjson/license.txt"),
 ]
 
 # the title and the warning of README-ReCoF-TEST.txt, by channel
